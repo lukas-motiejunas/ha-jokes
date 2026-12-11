@@ -3,7 +3,13 @@
 People rate jokes blind, from 1 to 5. AI "critics" score the same jokes, and each critic is
 graded by how well it predicts the people. Humans are the yardstick and the critics are
 instruments. The concept and the approved design live outside this repo, in
-`proposals/joke-site/`.
+`proposals/joke-site/` (not published; the code and docs here refer to it by that name).
+
+![The rating page at 1280 px](docs/shots/real/rate-1280.png)
+
+**Status:** an invite-only MVP, run for real on one Windows 10 PC (RTX 2080 Ti for the local
+model). On 2026-12-11 no human ratings were in yet, so no critic has been graded. Details, with every
+measurement: [STATUS.md](STATUS.md). Licence: MIT.
 
 - `/`: rate (invite-only). Keys: `1`-`5`, `G` (didn't get it), `S` (skip).
 - `/reveal`: after 20 ratings, "you laugh like a <critic>", and the authors are revealed.
@@ -22,6 +28,8 @@ You need [uv](https://docs.astral.sh/uv/) and, for the lab's Claude calls, the `
 logged in.
 
 ```powershell
+git clone https://github.com/lukas-motiejunas/ha-jokes.git
+cd ha-jokes
 uv sync                      # Python 3.13 venv + dependencies
 uv run ha init               # database in data\ha.sqlite3, critics registered, 54 seed jokes loaded
 uv run ha invite "Egle"      # prints an invite link (one per friend: they rate AND submit jokes)
@@ -119,3 +127,17 @@ uv run --group e2e python scripts/e2e_submit.py BASE_URL OUT_DIR   # the friends
 A demo copy with **synthetic** raters, for layout checks only (the pages label it):
 `uv run ha demo data/demo.sqlite3 --synthetic-critics`, then serve it with
 `$env:HA_DB='data/demo.sqlite3'; uv run ha serve --port 8773`.
+
+## Licence
+
+The code is MIT: see [LICENSE](LICENSE). The data that ships with it keeps its own terms:
+
+- `seed/known_jokes.json` holds verbatim entries from
+  [official_joke_api](https://github.com/15Dkatz/official_joke_api) by David Katz, MIT; its
+  licence is in `seed/known_jokes_LICENCE.txt`.
+- `seed/human_jokes.json` holds public-domain jokes from Project Gutenberg texts whose
+  authors died before 1955 (sources listed in the file).
+
+No model weights or binaries are in this repository. `docs/model-download.md` says what to
+download (llama.cpp, MIT; a Qwen3-8B GGUF). Check each model's own licence on its model
+card before you download it.
