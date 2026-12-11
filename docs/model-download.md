@@ -1,66 +1,64 @@
-# Local model download (NOT approved yet: ask the owner first)
+# The local generator runtime (llama.cpp + a Qwen3-8B GGUF)
 
-Nothing in this file has been downloaded. The app's local generator (`LlamaServerEngine`)
-is built and tested only against a fake server (`tests/fixtures/fake_llama_server.py`).
+Binaries and weights never go into this repo. They live in ONE runtime folder, by default
+the sibling folder `..\ha-runtime` (next to this repo). Move it with `HA_RUNTIME_DIR`.
+`HA_MODELS_DIR` and `HA_LLAMA_SERVER` override the two halves separately
+(`src/ha/config.py`).
 
-> **Read this first: what was and wasn't checked.** This build's network fence allowed only
-> PyPI, the `claude` CLI and public joke sources. So I did **not** open Hugging Face or
-> GitHub. The repository names below come from my knowledge, not from looking. The sizes are
-> **computed estimates**, not read from the files. Before anything is fetched, someone with
-> network access must open each link, confirm that it exists, read the model card and
-> licence, and copy the real size and SHA256 into the table below. Until then, treat every
-> name here as a candidate.
+```
+ha-runtime\
+  llama.cpp\b13146\llama-server.exe     (+ the CUDA DLLs, unzipped beside it)
+  models\mlabonne_Qwen3-8B-abliterated-Q6_K.gguf
+```
 
-## What we want (concept section 5.2)
+The app uses only the pinned build (`config.LLAMA_CPP_TAG = "b13146"`), never a
+`llama-server` found on PATH: its flags and HTTP shapes were checked against that build
+(STATUS.md). A test checks every flag the engine passes against the real `--help` of that
+build (`tests/fixtures/llama_server_b13146_help.txt`).
 
-- Two GGUF files from the **same base model**: an **abliterated** variant and the **stock**
-  instruct variant. Without the stock one, the lab can't tell whether "uncensored" helps.
-- Qwen 7-8B class, **Q6_K** quantisation (about 6.7 GB). It fits the RTX 2080 Ti's 11 GB with an
-  8k context: ~6.7 GB weights + ~1.2 GB KV cache + ~0.5 GB CUDA + ~1 GB the desktop uses.
-- No reasoning mode during generation (the engine sends `enable_thinking: false`).
+## What is installed (downloaded 2026-12-11 by the orchestrator, outside this repo)
 
-## Candidates (UNVERIFIED, check before download)
+| File | Size (bytes) | SHA256 (computed here from the file) | Source |
+|---|---|---|---|
+| `models\mlabonne_Qwen3-8B-abliterated-Q6_K.gguf` | 6,725,899,872 | `1e1b047d8cf005dc57985727ce2cbd5d59c4e23cbda0cb8fca4448250add25c7` | `huggingface.co/bartowski/mlabonne_Qwen3-8B-abliterated-GGUF` (a GGUF quant of `mlabonne/Qwen3-8B-abliterated`). The runtime README says this hash matches the Hugging Face file page |
+| `llama.cpp\b13146\llama-b13146-bin-win-cuda-12.4-x64.zip` | 377,601,578 | `e37933603b409a1e0d92e13ae335a8e06986300c72e930d7571174141dff4ca0` | `github.com/ggml-org/llama.cpp/releases`, tag `b13146` |
+| `llama.cpp\b13146\cudart-llama-bin-win-cuda-12.4-x64.zip` | 391,443,627 | `8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6` | the same release |
+| `llama.cpp\b13146\llama-server.exe` (unzipped) | 10,240 | `122d8cb015bf735ab2e6b620209a3f1f154a123b52ba615ecfe4b20fa950c15b` | from the first zip; `--version` says `build 13146, commit ade310008` |
 
-| Role | Candidate repository | File to fetch | Save as (in `models/`) | Size | SHA256 |
-|---|---|---|---|---|---|
-| stock | `Qwen/Qwen3-8B-GGUF` (official) | the `Q6_K` file | `qwen-stock.Q6_K.gguf` | ~6.7 GB (est.: 8.2B params x 6.56 bits) | read it from the file page |
-| abliterated | a GGUF quant of `huihui-ai/Qwen3-8B-abliterated` (for example `mradermacher/Qwen3-8B-abliterated-GGUF`), or a Heretic-made Qwen3-8B | the `Q6_K` file | `qwen-abliterated.Q6_K.gguf` | ~6.7 GB (est.) | read it from the file page |
+The hashes above were computed in this repo's build run (`sha256sum`, 2026-12-11). The model
+hash equals the one in the runtime README. The two zip hashes were **not** compared with
+the digests GitHub lists for the release assets (this run had no network); do that once:
+`gh release view b13146 --repo ggml-org/llama.cpp --json assets`.
 
-Also check:
-- **Is there a newer Qwen?** If a newer 7-8B Qwen instruct exists by download day, use it, and
-  use the same base for both variants.
-- **The licence** of both repos (Qwen3 has been Apache-2.0; a derivative may add terms).
-- **The abliteration method**, from the model card. Prefer a variant that reports its refusal
-  rate and a KL divergence from the base.
+Check a file on Windows: `certutil -hashfile <file> SHA256`; on Linux: `sha256sum <file>`.
 
-**Where the SHA256 comes from.** On Hugging Face, every LFS file page (`.../blob/main/<file>.gguf`)
-shows "SHA256: ...". The same hash is the `lfs.oid` field of
-`https://huggingface.co/api/models/<repo>/tree/main`. After the download, check it:
-`certutil -hashfile models\qwen-stock.Q6_K.gguf SHA256` (Windows) or `sha256sum` (Linux).
+## Still missing: the stock model
 
-## llama.cpp (llama-server)
+The concept (section 5.2) wants two GGUFs from the **same base**: the abliterated one above
+and the **stock** instruct model. Without the stock one, the lab can't tell whether
+"uncensored" changes the jokes. Not downloaded yet:
 
-- **Source:** `https://github.com/ggml-org/llama.cpp/releases`. Pin the latest `bNNNN` release on
-  download day and write its tag here: **tag: (unpinned)**.
-- **Windows assets for this GPU** (an RTX 2080 Ti, compute 7.5, with driver 610.47, which
-  supports CUDA 12.x):
-  - `llama-<tag>-bin-win-cuda-12.4-x64.zip` (the binaries, including `llama-server.exe`)
-  - `cudart-llama-bin-win-cuda-12.4-x64.zip` (the CUDA runtime DLLs)
-  - Asset names have changed between releases. Pick the CUDA 12 x64 pair.
-- **Hashes:** GitHub shows a `sha256:` digest for each release asset (on the release page and in
-  `gh release view <tag> --repo ggml-org/llama.cpp --json assets`). Record both here.
-- **Install:** unzip both archives into `tools/llama.cpp/` (git-ignored). The app finds
-  `tools/llama.cpp/llama-server.exe`, or `llama-server` on PATH, or `HA_LLAMA_SERVER`.
-- **Linux:** build from source with `-DGGML_CUDA=ON`, or use a release asset. Then set
-  `HA_LLAMA_SERVER`.
+| Role | Repository | File | Save in `models\` as |
+|---|---|---|---|
+| stock | `Qwen/Qwen3-8B-GGUF` (official) | its `Q6_K` file | `Qwen3-8B-Q6_K.gguf` (the name the app looks for; **ASSUMED** to be the upstream file name, check it) |
 
-## After the download: the first real run (not yet done)
+Check the licence (Qwen3 has been Apache-2.0) and copy the real size and SHA256 into the
+table above after the download. If the upstream file has another name, save it under the
+name the app expects, or change `LOCAL_MODELS` in `src/ha/engines/llama_engine.py`.
 
-1. Run `uv run ha gen llama:qwen-stock --count 20`. The engine checks `nvidia-smi` for at least
-   9 GB free, starts `llama-server`, waits for `/health`, generates, then stops the server.
-2. Check what the fake server could not prove:
-   - that `response_format: {type: json_schema}` is honoured;
-   - that `chat_template_kwargs.enable_thinking=false` turns reasoning off;
-   - that the server is gone afterwards (`nvidia-smi` shows the VRAM freed).
-3. Write down the measured tok/s. The batch row stores it, and the concept *estimated*
-   55-75 tok/s single-stream on Q6_K.
+## How the app runs it (measured, see STATUS.md)
+
+`llama-server.exe -m <model> --host 127.0.0.1 --port <free port> -c 8192 -ngl 99 -np 4 -rea off --no-webui --log-file data\logs\llama-B<NNN>.log --log-colors off`
+
+- One server per batch, on a free port. `GET /health` answers 503 (`Loading model`) while the
+  weights load, then 200. A warm start (the file in the OS cache) took 3-6 s; the
+  orchestrator's first, cold load took 99 s, so the start-up timeout is 300 s.
+- Qwen3 thinks by default. `-rea off` turns reasoning off (and the request also sends
+  `chat_template_kwargs: {enable_thinking: false}`); the replies had no reasoning text.
+- `response_format: {type: json_schema}` is honoured: `message.content` is the JSON.
+- The server is stopped by its PID in a `finally`; the batch note records the VRAM before,
+  at the peak, and after the stop (`gpu_jobs.note`).
+- VRAM (nvidia-smi `memory.used`, all processes): the server added 7,356 MiB at
+  `-c 8192 -np 4` (peak 8,653 MiB over 1,297 MiB before start; batch B-003) and 6,857 MiB
+  at `-c 4096` (a hand probe). The app refuses to start below 9 GiB free
+  (`config.GPU_MIN_FREE_MIB`).

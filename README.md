@@ -33,6 +33,7 @@ Linux: the same commands. The app uses only `pathlib` paths and stdlib `sqlite3`
 
 ```powershell
 uv run ha gen claude:sonnet --count 20     # a Claude generator batch (real calls, recorded cost)
+uv run ha gen llama:qwen-abliterated --count 20   # a local batch on the GPU (llama-server, started and stopped)
 uv run ha critic --limit 25                # every critic version scores up to 25 unscored jokes
 uv run ha critic --slug grumpy-uncle       # one critic only
 uv run ha stats                            # a text summary
@@ -44,8 +45,11 @@ empty temp folder. Each call writes one ledger row with the CLI's `total_cost_us
 usage, plus the raw JSON. The $ is **API-equivalent at list price**: on a subscription it
 spends plan limits, not money.
 
-Local generation (llama.cpp + Qwen) is built, but no model has been downloaded:
-see `docs/model-download.md`. The owner approves downloads.
+Local generation runs llama.cpp's `llama-server` (build b13146) with an abliterated
+Qwen3-8B Q6_K on the GPU, one server per batch, stopped by its PID afterwards. The binary
+and the model live OUTSIDE this repo, in `..\ha-runtime` by default (`HA_RUNTIME_DIR`
+moves it). What to download, with sizes and SHA256: `docs/model-download.md`. The stock
+Qwen3-8B (the comparison model) is not downloaded yet.
 
 ## Critics
 
@@ -69,6 +73,8 @@ uv run ha invite "e2e script, NOT human" --code e2e-script
 uv run --group e2e python scripts/e2e_rate.py                      # rates 20 through the UI
 uv run --group e2e python scripts/shots.py http://127.0.0.1:8772 docs/shots/real
 uv run ha purge-invite e2e-script                                  # before real raters arrive
+uv run --group e2e python scripts/e2e_local_batch.py               # a REAL local batch via the lab's button,
+                                                                   # with a shot of the "GPU busy" banner
 ```
 
 A demo copy with **synthetic** raters, for layout checks only (the pages label it):
