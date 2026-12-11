@@ -1,1 +1,76 @@
-# Ha?
+# Ha? - the blind joke test
+
+People rate jokes blind, from 1 to 5. AI "critics" score the same jokes, and each critic is
+graded by how well it predicts the people. Humans are the yardstick and the critics are
+instruments. The concept and the approved design live outside this repo, in
+`proposals/joke-site/`.
+
+- `/`: rate (invite-only). Keys: `1`-`5`, `G` (didn't get it), `S` (skip).
+- `/reveal`: after 20 ratings, "you laugh like a <critic>", and the authors are revealed.
+- `/lab`: local only. Generator batches, critic runs, the leaderboard, the cost tracker, the
+  disagreement table, the monoculture watch, and the review queue (`/lab/review`).
+
+What works and what doesn't: see **STATUS.md**. Rules for anyone changing the code: see
+**CLAUDE.md**.
+
+## Setup (Windows first)
+
+You need [uv](https://docs.astral.sh/uv/) and, for the lab's Claude calls, the `claude` CLI,
+logged in.
+
+```powershell
+uv sync                      # Python 3.13 venv + dependencies
+uv run ha init               # database in data\ha.sqlite3, critics registered, 54 seed jokes loaded
+uv run ha invite "friends"   # prints an invite link, e.g. http://127.0.0.1:8772/join/AbC123
+uv run ha serve              # http://127.0.0.1:8772 (loopback only)
+```
+
+Open the invite link, press "I'm in", and rate.
+
+Linux: the same commands. The app uses only `pathlib` paths and stdlib `sqlite3`.
+
+## Lab commands (each one is also a button in /lab)
+
+```powershell
+uv run ha gen claude:sonnet --count 20     # a Claude generator batch (real calls, recorded cost)
+uv run ha critic --limit 25                # every critic version scores up to 25 unscored jokes
+uv run ha critic --slug grumpy-uncle       # one critic only
+uv run ha stats                            # a text summary
+uv run ha purge-invite CODE                # delete the raters who joined via CODE (e.g. test bots)
+```
+
+Every Claude call goes through `src/ha/claude_client.py`: a stripped `claude -p` run from an
+empty temp folder. Each call writes one ledger row with the CLI's `total_cost_usd` and
+usage, plus the raw JSON. The $ is **API-equivalent at list price**: on a subscription it
+spends plan limits, not money.
+
+Local generation (llama.cpp + Qwen) is built, but no model has been downloaded:
+see `docs/model-download.md`. The owner approves downloads.
+
+## Critics
+
+These are instruction files in `critics/<slug>/v<N>.md` (see `critics/README.md`). A version is
+frozen once it is registered: to change a critic, save a new `v<N+1>.md`.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+The tests never call the real Claude CLI. `tests/conftest.py` sets `HA_FORBID_REAL_CLAUDE`,
+and the client refuses to spawn the CLI while it is set.
+
+End-to-end scripts (they drive the installed Microsoft Edge through Playwright; no browser
+download needed):
+
+```powershell
+uv run ha invite "e2e script, NOT human" --code e2e-script
+uv run --group e2e python scripts/e2e_rate.py                      # rates 20 through the UI
+uv run --group e2e python scripts/shots.py http://127.0.0.1:8772 docs/shots/real
+uv run ha purge-invite e2e-script                                  # before real raters arrive
+```
+
+A demo copy with **synthetic** raters, for layout checks only (the pages label it):
+`uv run ha demo data/demo.sqlite3 --synthetic-critics`, then serve it with
+`$env:HA_DB='data/demo.sqlite3'; uv run ha serve --port 8773`.
