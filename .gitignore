@@ -1,0 +1,6 @@
+# scrub: personal/tool state, untracked by `scrub git` (files stay on disk)
+.claude/settings.local.json
+.claude/**/*.local.*
+CLAUDE.local.md
+.superpowers/
+.remember/
