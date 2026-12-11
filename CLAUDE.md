@@ -27,6 +27,14 @@ not built. The concept (`proposals/joke-site/concept.md`) and the approved mocku
   back to active. The curated list (`seed/known_jokes.json`) takes permissive or
   public-domain sources only, cited and verbatim (`scripts/verify_known_jokes.py`).
 
+- **Classics are never human controls.** A friend's entry marked "a classic" goes to the
+  `classics` table, which nothing that picks, rates or scores jokes may read. Only
+  originals (source `human-friend`) enter the pool (`src/ha/submit.py`).
+- **Friends' privacy.** Store the invite (its label) and the joke, nothing that identifies a
+  person: no email, IP or user agent, no access log (`cli.py` runs uvicorn with
+  `access_log=False`). The submit rate limit is in memory, keyed by the invite code.
+  `tests/test_submit.py` guards the columns and the limiter's keys.
+
 ## Claude calls
 - Only `src/ha/claude_client.py` may start the `claude` CLI (a test greps for it). It runs
   stripped (`--system-prompt`, `--tools ""`, `--setting-sources ""`, `--strict-mcp-config`,

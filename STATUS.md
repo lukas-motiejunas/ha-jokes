@@ -7,7 +7,7 @@ means tested against a fake, never run for real. **NOT BUILT** means not built.
 
 | What | Evidence |
 |---|---|
-| Test suite | `uv run pytest`: **121 passed** (about 8 s). 37 of them are the known-joke check's (`tests/test_known.py`); 7 hand mutations of its guards (keyword rule ALL -> ANY, the human-control exemption, the review-approve bypass, the Claude confidence threshold, a release sticking, the intake hold, the scan's pool index) each made a test fail |
+| Test suite | `uv run pytest`: **156 passed** (about 12 s). 35 of them are the friends' submit flow's (`tests/test_submit.py`, see "Friends submit their own jokes"); 37 are the known-joke check's (`tests/test_known.py`); 7 hand mutations of its guards (keyword rule ALL -> ANY, the human-control exemption, the review-approve bypass, the Claude confidence threshold, a release sticking, the intake hold, the scan's pool index) each made a test fail |
 | `--json-schema` and `--max-budget-usd` exist in `claude --help` (2.1.345); schema output arrives as `structured_output` | a 1-joke probe call, kept as `tests/fixtures/claude_probe_raw.json` |
 | Claude **generator** batch through the app | `ha gen claude:sonnet --count 20` gave B-002: 20 made, 20 kept, **$0.013998** API-equivalent, 10.0 s, 1,491 cache-write + 803 output tokens |
 | Claude **critic** pass, 4 critic versions x 25 jokes, one call each | Baseline v1 (haiku) **$0.0012969**; Grumpy Uncle v1 (haiku) **$0.0018887**; Open Mic Host v1 (sonnet) **$0.0253160**; Tough Room v1 (opus) **$0.0480080**. 100/100 jokes scored, 0 flagged, 46 s in total |
@@ -79,6 +79,46 @@ decision in `known_decisions`, and later scans leave it alone.
   (see ASSUMED 23): recorded in `known_matches`, never held.
 - One run, one model, 94 jokes: a sample, not a distribution.
 
+## Friends submit their own jokes (built 2026-12-11; the owner's fix for the old-book tell)
+
+The public-domain controls give the author away (Claude called 47 of 54 "known"). Now one
+invite link lets a friend rate AND send jokes (`/submit/<code>`, `src/ha/submit.py`,
+migration `003_submissions.sql`):
+- The lab's **Friends' jokes** panel makes an invite (a label: who it's for; a 16-character
+  random code), lists every invite with what came in through it, and revokes one.
+- One joke per entry, with a note that it must be their own, and a required **"Was this yours
+  or a classic?"** choice. **Originals** go through the normal intake as source `human-friend`
+  (kind `human`): the minors hard block, dedup, the denylist, the known-joke check's local
+  layer. **Classics** go to their own `classics` table, which nothing that picks or scores
+  jokes reads, so a classic can never become a human control. A held joke says why on the
+  friend's own list (a stock classic's text may be shown, it is public; another pool joke's
+  text never is).
+- 10 entries per invite per rolling hour, in memory only, keyed by the invite code.
+- Privacy: the database keeps the invite (label) and the joke, plus each entry's claim,
+  outcome and time. No email, no IP, no user agent. uvicorn's access log is now off (it printed
+  every client IP and every URL, and a `/submit/` URL carries the code).
+- A friend never gets their own jokes to rate (excluded by invite).
+
+| What | Evidence |
+|---|---|
+| Tests | `tests/test_submit.py`, **35 tests**: token checks (unknown, malformed, too long), revocation (submit and join refused afterwards; the revoke route is loopback-only and refuses cross-site), the rate limit (window maths with a fake clock; the 4th entry at a limit of 3 gets 429 and keeps the text in the box; another invite is unaffected; form errors don't use it up), every intake outcome (active, held known with the reason, held denylist without the word, duplicate, hard block with **the text stored nowhere**, checked with `iterdump`, classic, classic duplicate, an original matching a friend's classic), blindness (a friend's joke gives a rate page byte-identical to a Claude joke's once text and token are swapped out; the JSON carries only text and token; no label, code or source on the page), escaping (a `<script>` joke on the submit and rate pages, an `<img onerror>` label in the lab), the schema's column whitelist, the limiter holding only the code, `serve` running with `access_log=False`, two requests racing on one text ending as a duplicate (not a 500), and the "N sent" count past the 30-row list |
+| The tests bite | **12 hand mutations**, each caught by `tests/test_submit.py`: rate limit off, revocation ignored, own jokes rated, classics into the pool, a pool joke's text in the reason, access log on, form errors counted, the classic hard block off, classics left out of the matcher, Claude verdicts not applied, the `safe` filter on the friend's list, the race retry removed |
+| **The flow in a real browser** (`scripts/e2e_submit.py`, headless Edge, a server on port 8774 over a **demo copy** in a temp folder, never the real database) | The lab's New invite button made the invite; the gate's "Got jokes of your own?" link led to `/submit/<code>`; a sample original went in (`r=active`); the MIT stock classic "a waist of time" sent as *mine* was **held** with the reason "It's a near-copy of a classic: ..."; the same as *classic* went on the shelf; the repeat was not saved. On a second invite, **entries 1-10 were accepted and the 11th got 429**, with its text still in the box; after the lab's **Revoke** button that invite's submit page answered **404**. No sideways scroll at 1280 or 390 |
+| No IP logging, measured | The server's whole log over that run (about 30 requests, including the `/submit/<code>` POSTs) is its **4 start-up lines**: 0 access-log lines |
+| Screenshots | `docs/shots/demo/submit-{1280,390}.png` (after the held entry), `submit-empty-1280.png`, `submit-rate-limited-1280.png`, `lab-friends-{1280,390}.png`. Demo copy, so the header says "Demo"; the entries are labelled samples, not jokes. The site has **no dark mode**, so there are no dark shots |
+| The real database | untouched by this work: still migrations 001-002, 94 jokes, 1 invite (read-only check). The server applies 003 on its next start |
+
+Fakes only / not done:
+- **No real friend has used it.** The real database has no invite made for a friend yet.
+- **The "Check with Claude" button** (the known-joke check's Claude layer over unchecked
+  originals, one call) ran only against the fake runner. It is `known.claude_check`, the same
+  function the real scan used.
+- **The app still binds 127.0.0.1.** Friends on other machines cannot reach it until the
+  owner decides how to expose it (the concept says the MVP is not safe to open publicly).
+- **The public-domain controls are still active** alongside the friends' originals: both are
+  kind `human` and share the "human" slot of the source balance. Retiring `human-pd` (or
+  keeping it as a comparison) is the owner's call; nothing changed it.
+
 ## Fakes only (built, tested, never run for real)
 
 - The **Stop batch** button against a real `llama-server` (it kills the recorded PID; the
@@ -122,7 +162,8 @@ decision in `known_decisions`, and later scans leave it alone.
    typographic tells (`--`, ALL-CAPS openings, `BORE, n.`), but not words like "prestidigitator".
    That is an authorship tell, and a confound for "humans vs Claude". The concept's own
    suggestion (Q5) stands: jokes written by the owners and friends are the better control.
-   Add them as source `human-owner`.
+   **Built:** friends send them through their invite link (source `human-friend`, see
+   "Friends submit their own jokes"). The PD set stays active until the owner retires it.
 3. The hard minors filter is a keyword co-occurrence rule (it folds invisible and look-alike
    characters). It is tuned to catch too much rather than too little; an ML classifier is
    "later". The denylist is a short starter list.
@@ -174,3 +215,17 @@ decision in `known_decisions`, and later scans leave it alone.
 28. **The review queue's Approve cannot release a known hold.** Only the release route can, and it records the decision.
 29. **Test placeholder lines got unique tag words** (`FakeEngine`, the fake llama server, the web tests). Lines that differed only by a number ("placeholder 0", "placeholder 1") are near-duplicates to the pool layer, which held them. The check was right; the fixtures changed.
 30. **Keyword rules match the stored (normalised) text, lower-cased.** The pool layer compares against every joke that is not `removed` (a removed joke's text may be a purge placeholder).
+31. **The one link is still `/join/<code>`.** Its gate leads to `/submit/<code>` and the submit page leads back. Every invite can submit, including ones made before this feature.
+32. **Classics live in their own `classics` table**, not in `jokes` with a special status, so no query that picks or scores jokes can count one as human. They do feed the known-joke check's local pool layer: an original matching a friend's classic is held.
+33. **The known-joke check's Claude layer does not run at submit time.** A friend's click must not spend the owner's money (the same axiom as the cross-site guard). An original is active after the local layer; the lab's "Check with Claude" button checks every unchecked original in one call and can hold it afterwards.
+34. **The rate limit: 10 per invite per rolling hour, in memory** (`config.SUBMIT_MAX_PER_WINDOW`, `SUBMIT_WINDOW_S`). Every entry that reaches intake counts, including hard-blocked ones and duplicates; form errors (empty, over 400 characters, no claim) do not. A restart forgets the window.
+35. **Over 400 characters is refused at the form**, not stored as `lab_only` the way a generator's long joke is, so the friend can shorten it.
+36. **A friend never rates their own jokes**, by invite: with a shared group invite, nobody in the group rates the group's submissions. One invite per friend is the intended use.
+37. **The invite label is never shown to the friend or to raters.** The submit page doesn't greet by label (it is the owner's note); the reveal shows the source label "human, a friend of Ha?".
+38. **New source `human-friend`** (kind `human`). `human-owner` is left as it was, for the owners' own jokes.
+39. **A held entry's reason never quotes another pool joke** (it could be a held-out joke, or tell the friend what else is in the pool). A stock classic's text is shown (the MIT list is public); Claude's name for a known joke is shown.
+40. **Each submission keeps its claim, outcome and time** besides the invite and the joke. Not treated as personal data. A hard-blocked or duplicate entry keeps no text.
+41. **New invite codes are 12 random bytes** (16 characters), since a code now also lets its holder add jokes. Old 6-byte codes keep working.
+42. **The access log is off for the whole app**, not just `/submit`.
+43. **The denylist does not run on classics** (no rater ever sees one); the hard block does.
+44. **"Already in the pool" is an oracle:** a friend can test whether a text is in the pool. Bounded by the rate limit; accepted for invited friends.

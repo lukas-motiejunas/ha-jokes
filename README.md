@@ -7,6 +7,8 @@ instruments. The concept and the approved design live outside this repo, in
 
 - `/`: rate (invite-only). Keys: `1`-`5`, `G` (didn't get it), `S` (skip).
 - `/reveal`: after 20 ratings, "you laugh like a <critic>", and the authors are revealed.
+- `/submit/<code>`: a friend sends their own jokes with the same invite link (originals go into
+  the blind test as human jokes; classics they love go on a separate shelf).
 - `/lab`: local only. Generator batches, critic runs, the leaderboard, the cost tracker, the
   disagreement table, the monoculture watch, and the review queue (`/lab/review`, with the
   known jokes held).
@@ -22,7 +24,7 @@ logged in.
 ```powershell
 uv sync                      # Python 3.13 venv + dependencies
 uv run ha init               # database in data\ha.sqlite3, critics registered, 54 seed jokes loaded
-uv run ha invite "friends"   # prints an invite link, e.g. http://127.0.0.1:8772/join/AbC123
+uv run ha invite "Egle"      # prints an invite link (one per friend: they rate AND submit jokes)
 uv run ha serve              # http://127.0.0.1:8772 (loopback only)
 ```
 
@@ -44,6 +46,18 @@ uv run ha known-check --claude             # ... plus one real haiku call per ba
 uv run ha known-release 80 --note "original"   # release a joke held as known; the decision is recorded
 uv run python scripts/verify_known_jokes.py    # re-check the curated stock list word for word (network)
 ```
+
+## Friends' jokes
+
+Make one invite per friend (the lab's **Friends' jokes** panel, or `ha invite LABEL`). The
+link opens the rating gate, which leads to their submit page, `/submit/<code>`: one joke per
+entry, a note that it must be their own, and "Was this yours or a classic?". Originals go
+through the normal intake (minors filter, dedup, denylist, the known-joke check) as source
+`human-friend`; a held one shows the friend why. Classics go on their own shelf and never
+count as human jokes. Up to 10 entries per link per hour. We store the label and the jokes:
+no email, no IP address (the server's access log is off). Revoke a link in the lab or with
+`ha revoke CODE`. The Claude layer of the known-joke check runs on friends' originals only
+from the lab's "Check with Claude" button.
 
 ## The known-joke check
 
@@ -98,6 +112,8 @@ uv run --group e2e python scripts/shots.py http://127.0.0.1:8772 docs/shots/real
 uv run ha purge-invite e2e-script                                  # before real raters arrive
 uv run --group e2e python scripts/e2e_local_batch.py               # a REAL local batch via the lab's button,
                                                                    # with a shot of the "GPU busy" banner
+uv run --group e2e python scripts/e2e_submit.py BASE_URL OUT_DIR   # the friends' submit flow and its shots;
+                                                                   # ONLY against a demo copy (it writes samples)
 ```
 
 A demo copy with **synthetic** raters, for layout checks only (the pages label it):
