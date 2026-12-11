@@ -82,19 +82,19 @@
         </div>
         <div class="tbl-wrap">
         <table>
-          <thead><tr><th>Batch</th><th>Generator</th><th class="num">Made</th><th class="num">Kept</th><th class="num hide-m">tok/s</th><th>Status</th></tr></thead>
+          <thead><tr><th>Batch</th><th>Generator</th><th class="num">Made</th><th class="num">Kept</th><th class="num" title="Held by the known-joke check: stock jokes and puns, and near-copies of pool jokes">Known</th><th class="num hide-m">tok/s</th><th>Status</th></tr></thead>
           <tbody>
             {% for b in batches %}
-            <tr><td><b>B-{{ '%03d' % b.id }}</b></td><td>{{ b.engine|engine_label }}</td><td class="num">{{ b.made|num }}</td><td class="num">{% if b.status == 'done' %}{{ b.kept|num }}{% else %}&ndash;{% endif %}</td><td class="num hide-m">{% if b.tok_per_s %}{{ b.tok_per_s|round(0)|int }}{% else %}&ndash;{% endif %}</td>
+            <tr><td><b>B-{{ '%03d' % b.id }}</b></td><td>{{ b.engine|engine_label }}</td><td class="num">{{ b.made|num }}</td><td class="num">{% if b.status == 'done' %}{{ b.kept|num }}{% else %}&ndash;{% endif %}</td><td class="num">{% if b.status == 'done' %}{{ b.known|num }}{% else %}&ndash;{% endif %}</td><td class="num hide-m">{% if b.tok_per_s %}{{ b.tok_per_s|round(0)|int }}{% else %}&ndash;{% endif %}</td>
               <td><span class="chip {{ {'running': 'run', 'done': 'ok', 'queued': 'q', 'failed': 'fail'}[b.status] }}"{% if b.error %} title="{{ b.error }}"{% endif %}>{{ b.status }}</span></td></tr>
             {% else %}
-            <tr><td colspan="6" class="empty">No batches yet.</td></tr>
+            <tr><td colspan="7" class="empty">No batches yet.</td></tr>
             {% endfor %}
           </tbody>
         </table>
         </div>
         {% set lastdone = batches|selectattr('status', 'equalto', 'done')|first %}
-        <p class="note">Kept = made minus duplicates, minus over-length, minus intake-filter holds and hard drops.{% if lastdone %} B-{{ '%03d' % lastdone.id }}: {{ lastdone.duplicates }} duplicate{{ '' if lastdone.duplicates == 1 else 's' }}, {{ lastdone.over_length }} over length, {{ lastdone.held }} held for review, {{ lastdone.dropped_hard }} hard-dropped.{% endif %}{% if review_n %} <a href="/lab/review">{{ review_n }} waiting in the review queue &rarr;</a>{% else %} <a href="/lab/review">Review queue</a> is empty.{% endif %}</p>
+        <p class="note">Kept = made minus duplicates, minus over-length, minus intake-filter holds, known jokes and hard drops. Known = held by the known-joke check (a stock joke or pun, or a near-copy of a pool joke), never deleted.{% if lastdone %} B-{{ '%03d' % lastdone.id }}: {{ lastdone.duplicates }} duplicate{{ '' if lastdone.duplicates == 1 else 's' }}, {{ lastdone.over_length }} over length, {{ lastdone.held }} held for review, {{ lastdone.known }} known, {{ lastdone.dropped_hard }} hard-dropped.{% endif %}{% if review_n %} <a href="/lab/review">{{ review_n }} waiting in the review queue &rarr;</a>{% else %} <a href="/lab/review">Review queue</a> is empty.{% endif %}{% if known_n %} <a href="/lab/review#known">{{ known_n }} known joke{{ '' if known_n == 1 else 's' }} held &rarr;</a>{% endif %}</p>
       </section>
     </div>
     <div>

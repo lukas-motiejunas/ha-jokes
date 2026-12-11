@@ -24,5 +24,24 @@
     </div>
     <p class="note">Approve = back in the pool and reports closed. Remove = never shown again (the row stays, so counts stay honest). <a href="/lab">&larr; Back to the lab</a></p>
   </section>
+
+  <section class="card panel review known-held" id="known">
+    <div class="head"><h2>Known jokes held <span class="muted">{{ known|length }} &middot; kept out of rating, never deleted</span></h2></div>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Joke</th><th class="hide-m">Source</th><th>Why it was held</th><th></th></tr></thead>
+      <tbody>
+        {% for j in known %}
+        <tr><td class="joke-cell">{{ j.text }} <span class="src show-m">{{ j.label }}</span></td><td class="hide-m"><span class="src">{{ j.label }}</span>{% if j.batch_id %}<br><span class="small muted">B-{{ '%03d' % j.batch_id }}</span>{% endif %}</td>
+          <td class="small">{% for r in j.reasons %}<b>{{ r.layer }}</b>: {{ r.matched }}{% if r.score is not none %} ({{ '%.2f' % r.score }}){% endif %}{% if r.layer in ('pool', 'stock') %} <span class="muted">&ldquo;{{ r.detail }}&rdquo;</span>{% elif r.layer == 'keyword' %} <span class="muted">rule {{ r.detail }}</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+          <td class="nw"><form method="post" action="/lab/known/{{ j.id }}/release"><input type="text" name="note" placeholder="why (optional)" aria-label="Why it is original"> <button class="btn" title="Back in the pool; your decision is recorded and the check will not hold it again">It's original: release</button></form></td></tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">No known jokes held.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Layers: <b>pool</b> = a near-copy of a joke already in the pool; <b>stock</b> = a near-copy of a classic in the curated list (<code>seed/known_jokes.json</code>, MIT source); <b>keyword</b> = a classic's punchline rule; <b>claude</b> = Claude haiku called it a well-known joke. Numbers: similarity (held from {{ '%.2f' % fuzzy_min }}) or Claude's confidence (held from {{ '%.2f' % claude_min }}). A Claude row below that confidence is shown but did not hold the joke. The human public-domain controls are checked too, but never held.</p>
+  </section>
 {% endblock %}
 {% block footer %}Moderation is sized for invited friends. Not safe to open publicly (concept, section 4).{% endblock %}

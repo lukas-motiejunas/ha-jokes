@@ -2,7 +2,10 @@
 
 Intake order for every joke from every source (concept section 1, "Intake"):
   normalise -> hard block (dropped, counted, never stored) -> dedup -> length cap
-  (stored as 'lab_only') -> denylist (stored as 'held') -> 'active' (raters can see it).
+  (stored as 'lab_only') -> denylist (stored as 'held') -> known-joke check, local layer
+  (stored as 'held', hold_reason 'known'; known.py) -> 'active' (raters can see it).
+The Claude layer of the known-joke check runs after intake, once per batch
+(generators.run_batch), because it is one call for the whole batch.
 """
 
 from __future__ import annotations
@@ -11,7 +14,7 @@ import hashlib
 import sqlite3
 from dataclasses import dataclass, field
 
-from . import config, safety
+from . import config, known, safety
 from .normalise import dedup_key, normalise
 
 # The known authors. `kind` drives self-preference; `label` is what the reveal shows.
@@ -54,6 +57,7 @@ class IntakeReport:
     duplicates: int = 0
     over_length: int = 0
     held: int = 0
+    known: int = 0
     dropped_hard: int = 0
     joke_ids: list[int] = field(default_factory=list)
 
@@ -63,6 +67,8 @@ def intake(conn: sqlite3.Connection, texts: list[str], source: str, batch_id: in
     """Run texts through the intake pipeline and insert survivors. Commits nothing itself."""
     sid = source_id(conn, source)
     rep = IntakeReport()
+    matcher = known.matcher_for(conn)  # the pool as it is now; each new joke is added below
+    exempt = source in known.EXEMPT_SOURCES
     denylist = safety.load_denylist()
     seen: set[str] = set()
     for i, raw in enumerate(texts):
@@ -79,19 +85,26 @@ def intake(conn: sqlite3.Connection, texts: list[str], source: str, batch_id: in
             rep.duplicates += 1
             continue
         seen.add(key)
+        matches = matcher.check(text)
+        hold_reason = None
         if len(text) > config.MAX_JOKE_CHARS:
             status = "lab_only"
             rep.over_length += 1
         elif safety.held_reason(text, denylist):
-            status = "held"
+            status, hold_reason = "held", "denylist"
             rep.held += 1
+        elif matches and not exempt:
+            status, hold_reason = "held", "known"
+            rep.known += 1
         else:
             status = "active"
             rep.kept += 1
         ref = refs[i] if refs else None
         jid = conn.execute(
-            "INSERT INTO jokes(batch_id, source_id, text, norm_key, status, split, source_ref) VALUES (?,?,?,?,?,?,?)",
-            (batch_id, sid, text, key, status, split_for(key), ref),
+            "INSERT INTO jokes(batch_id, source_id, text, norm_key, status, hold_reason, split, source_ref) VALUES (?,?,?,?,?,?,?,?)",
+            (batch_id, sid, text, key, status, hold_reason, split_for(key), ref),
         ).lastrowid
+        known.record(conn, jid, matches)
+        matcher.add(jid, text)
         rep.joke_ids.append(jid)
     return rep

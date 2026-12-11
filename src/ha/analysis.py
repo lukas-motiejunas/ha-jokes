@@ -271,7 +271,8 @@ def review_queue(conn: sqlite3.Connection) -> list[dict]:
                   (SELECT GROUP_CONCAT(reason, ', ') FROM reports r WHERE r.joke_id = j.id AND r.resolved IS NULL) AS reasons,
                   (SELECT COUNT(*) FROM reports r WHERE r.joke_id = j.id AND r.resolved IS NULL) AS n_reports
            FROM jokes j JOIN sources s ON s.id = j.source_id
-           WHERE j.status IN ('held', 'hidden')
+           WHERE (j.status = 'held' AND COALESCE(j.hold_reason, 'denylist') != 'known')
+              OR j.status = 'hidden'
               OR EXISTS (SELECT 1 FROM reports r WHERE r.joke_id = j.id AND r.resolved IS NULL)
            ORDER BY j.status = 'hidden' DESC, n_reports DESC, j.id"""
     ).fetchall()

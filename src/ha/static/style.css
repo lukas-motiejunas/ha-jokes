@@ -326,7 +326,7 @@ th .nt { text-transform: none; font-size: 14px; }
 /* ======================================================================================
    App additions (not in the mockup). Each one styles a state the mockup did not draw:
    the invite gate, the disabled Duel toggle, empty states, the idle GPU banner, the lab
-   forms and the review queue. Reuse mockup tokens only.
+   forms, the review queue and its known-jokes list. Reuse mockup tokens only.
    ====================================================================================== */
 .mode button[disabled] { cursor: not-allowed; color: var(--ink-3); }
 .mode button .soon { font: 700 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; margin-left: 4px; vertical-align: 1px; }
@@ -353,3 +353,9 @@ th .nt { text-transform: none; font-size: 14px; }
 .joke.long { font-size: clamp(19px, 2.2vw, 27px); max-width: 46ch; }
 .inline-form select { max-width: 190px; }
 .done-stage .joke { font-size: clamp(20px, 2.6vw, 30px); }
+.known-held { margin-top: 22px; }
+.known-held td form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.known-held input[type=text] {
+  font: 400 13px var(--ui); color: var(--ink); background: var(--paper);
+  border: 2px solid var(--ink); border-radius: 10px; padding: 6px 8px; width: 150px;
+}

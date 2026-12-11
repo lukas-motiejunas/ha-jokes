@@ -1,0 +1,1013 @@
+{
+ "about": "Classic stock jokes and puns for the known-joke check (src/ha/known.py). NOT jokes for the pool: nothing here is ever rated. Each entry's setup and punchline are verbatim from the pinned source below (scripts/verify_known_jokes.py re-checks that word for word); 'keywords' are our own matching rules, written for this check.",
+ "source": {
+  "name": "official_joke_api by David Katz",
+  "url": "https://raw.githubusercontent.com/15Dkatz/official_joke_api/98bf95d5bc769cd43bebafb3eb0aea7c02069397/jokes/index.json",
+  "repo": "https://github.com/15Dkatz/official_joke_api",
+  "commit": "98bf95d5bc769cd43bebafb3eb0aea7c02069397",
+  "license": "MIT",
+  "license_url": "https://github.com/15Dkatz/official_joke_api/blob/98bf95d5bc769cd43bebafb3eb0aea7c02069397/LICENCE",
+  "notice": "MIT. The full licence text, with the copyright notice, is in seed/known_jokes_LICENCE.txt (verbatim from license_url)."
+ },
+ "jokes": [
+  {
+   "id": "ojapi-3",
+   "index": 3,
+   "setup": "What do you call a belt made out of watches?",
+   "punchline": "A waist of time.",
+   "keywords": [
+    [
+     "waist of time"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-4",
+   "index": 4,
+   "setup": "Why can't bicycles stand on their own?",
+   "punchline": "They are two tired",
+   "keywords": [
+    [
+     "two[- ]?tired",
+     "bicycle|bike"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-9",
+   "index": 9,
+   "setup": "What's the best time to go to the dentist?",
+   "punchline": "Tooth hurty.",
+   "keywords": [
+    [
+     "tooth[- ]?hurt"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-34",
+   "index": 34,
+   "setup": "Why did the mushroom get invited to the party?",
+   "punchline": "Because he was a fungi.",
+   "keywords": [
+    [
+     "\\bfun ?gi\\b",
+     "mushroom"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-36",
+   "index": 36,
+   "setup": "I'm reading a book about anti-gravity...",
+   "punchline": "It's impossible to put down",
+   "keywords": [
+    [
+     "anti-?gravity",
+     "put (it )?down"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-38",
+   "index": 38,
+   "setup": "Want to hear a joke about a piece of paper?",
+   "punchline": "Never mind...it's tearable",
+   "keywords": [
+    [
+     "tearable"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-47",
+   "index": 47,
+   "setup": "Why do chicken coops only have two doors?",
+   "punchline": "Because if they had four, they would be chicken sedans",
+   "keywords": [
+    [
+     "chicken sedans?"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-55",
+   "index": 55,
+   "setup": "What do you call a cow with no legs?",
+   "punchline": "Ground beef!",
+   "keywords": [
+    [
+     "ground beef",
+     "\\bcow"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-60",
+   "index": 60,
+   "setup": "What do you call sad coffee?",
+   "punchline": "Despresso.",
+   "keywords": [
+    [
+     "despresso"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-61",
+   "index": 61,
+   "setup": "Why did the butcher work extra hours at the shop?",
+   "punchline": "To make ends meat.",
+   "keywords": [
+    [
+     "ends meat"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-64",
+   "index": 64,
+   "setup": "Did you hear the story about the cheese that saved the world?",
+   "punchline": "It was legend dairy.",
+   "keywords": [
+    [
+     "legend[- ]?dairy"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-69",
+   "index": 69,
+   "setup": "I couldn't get a reservation at the library...",
+   "punchline": "They were fully booked.",
+   "keywords": [
+    [
+     "fully booked",
+     "library"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-74",
+   "index": 74,
+   "setup": "Never take advice from electrons.",
+   "punchline": "They are always negative.",
+   "keywords": [
+    [
+     "electron",
+     "negative"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-83",
+   "index": 83,
+   "setup": "Did you hear about the bread factory burning down?",
+   "punchline": "They say the business is toast.",
+   "keywords": [
+    [
+     "toast",
+     "bread factory|bakery"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-85",
+   "index": 85,
+   "setup": "Did you hear about the cheese factory that exploded in France?",
+   "punchline": "There was nothing left but de Brie.",
+   "keywords": [
+    [
+     "de brie"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-86",
+   "index": 86,
+   "setup": "Did you hear about the cow who jumped over the barbed wire fence?",
+   "punchline": "It was udder destruction.",
+   "keywords": [
+    [
+     "udder destruction"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-91",
+   "index": 91,
+   "setup": "Did you hear about the new restaurant on the moon?",
+   "punchline": "The food is great, but there\u2019s just no atmosphere.",
+   "keywords": [
+    [
+     "no atmosphere",
+     "moon|restaurant"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-99",
+   "index": 99,
+   "setup": "Did you hear the one about the guy with the broken hearing aid?",
+   "punchline": "Neither did he.",
+   "keywords": [
+    [
+     "hearing aid",
+     "neither did he"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-102",
+   "index": 102,
+   "setup": "Did you know that protons have mass?",
+   "punchline": "I didn't even know they were catholic.",
+   "keywords": [
+    [
+     "proton",
+     "catholic"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-103",
+   "index": 103,
+   "setup": "Did you know you should always take an extra pair of pants golfing?",
+   "punchline": "Just in case you get a hole in one.",
+   "keywords": [
+    [
+     "hole in one",
+     "pants|trousers"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-105",
+   "index": 105,
+   "setup": "Do you know where you can get chicken broth in bulk?",
+   "punchline": "The stock market.",
+   "keywords": [
+    [
+     "stock market",
+     "broth"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-116",
+   "index": 116,
+   "setup": "How did the hipster burn the roof of his mouth?",
+   "punchline": "He ate the pizza before it was cool.",
+   "keywords": [
+    [
+     "before it was cool",
+     "pizza"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-120",
+   "index": 120,
+   "setup": "How do you find Will Smith in the snow?",
+   "punchline": "Look for fresh prints.",
+   "keywords": [
+    [
+     "fresh prints"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-128",
+   "index": 128,
+   "setup": "How do you organize a space party?",
+   "punchline": "You planet.",
+   "keywords": [
+    [
+     "\\bplanet\\b",
+     "space party"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-147",
+   "index": 147,
+   "setup": "What did the spaghetti say to the other spaghetti?",
+   "punchline": "Pasta la vista, baby!",
+   "keywords": [
+    [
+     "pasta la vista"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-155",
+   "index": 155,
+   "setup": "What cheese can never be yours?",
+   "punchline": "Nacho cheese.",
+   "keywords": [
+    [
+     "nacho cheese"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-156",
+   "index": 156,
+   "setup": "What creature is smarter than a talking parrot?",
+   "punchline": "A spelling bee.",
+   "keywords": [
+    [
+     "spelling bee",
+     "parrot"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-162",
+   "index": 162,
+   "setup": "What did one wall say to the other wall?",
+   "punchline": "I'll meet you at the corner!",
+   "keywords": [
+    [
+     "meet you at the corner",
+     "wall"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-164",
+   "index": 164,
+   "setup": "What did the 0 say to the 8?",
+   "punchline": "Nice belt.",
+   "keywords": [
+    [
+     "nice belt"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-174",
+   "index": 174,
+   "setup": "What did the late tomato say to the early tomato?",
+   "punchline": "I\u2019ll ketch up",
+   "keywords": [
+    [
+     "ketch(up)? up",
+     "tomato"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-178",
+   "index": 178,
+   "setup": "What did the ocean say to the shore?",
+   "punchline": "Nothing, it just waved.",
+   "keywords": [
+    [
+     "just waved|they waved|it waved",
+     "ocean|sea"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-183",
+   "index": 183,
+   "setup": "What did the shy pebble wish for?",
+   "punchline": "That she was a little boulder.",
+   "keywords": [
+    [
+     "boulder",
+     "pebble"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-185",
+   "index": 185,
+   "setup": "What did the Zen Buddist say to the hotdog vendor?",
+   "punchline": "Make me one with everything.",
+   "keywords": [
+    [
+     "one with everything"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-190",
+   "index": 190,
+   "setup": "What do you call a bear with no teeth?",
+   "punchline": "A gummy bear!",
+   "keywords": [
+    [
+     "gummy bear",
+     "teeth|tooth"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-192",
+   "index": 192,
+   "setup": "What do you call a boomerang that won't come back?",
+   "punchline": "A stick.",
+   "keywords": [
+    [
+     "boomerang",
+     "\\ba stick\\b"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-193",
+   "index": 193,
+   "setup": "What do you call a careful wolf?",
+   "punchline": "Aware wolf.",
+   "keywords": [
+    [
+     "aware ?wolf"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-194",
+   "index": 194,
+   "setup": "What do you call a cow on a trampoline?",
+   "punchline": "A milk shake!",
+   "keywords": [
+    [
+     "milk ?shake",
+     "trampoline"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-196",
+   "index": 196,
+   "setup": "What do you call a crowd of chess players bragging about their wins in a hotel lobby?",
+   "punchline": "Chess nuts boasting in an open foyer.",
+   "keywords": [
+    [
+     "chess ?nuts boasting"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-199",
+   "index": 199,
+   "setup": "what do you call a dog that can do magic tricks?",
+   "punchline": "a labracadabrador",
+   "keywords": [
+    [
+     "labracadabrador"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-202",
+   "index": 202,
+   "setup": "What do you call a fake noodle?",
+   "punchline": "An impasta.",
+   "keywords": [
+    [
+     "\\bimpasta\\b"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-211",
+   "index": 211,
+   "setup": "What do you call a pig that knows karate?",
+   "punchline": "A pork chop!",
+   "keywords": [
+    [
+     "pork chop",
+     "karate"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-216",
+   "index": 216,
+   "setup": "What do you call an alligator in a vest?",
+   "punchline": "An in-vest-igator!",
+   "keywords": [
+    [
+     "in-?vest-?igator",
+     "alligator"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-219",
+   "index": 219,
+   "setup": "What do you call an elephant that doesn\u2019t matter?",
+   "punchline": "An irrelephant.",
+   "keywords": [
+    [
+     "irrelephant"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-222",
+   "index": 222,
+   "setup": "What do you call corn that joins the army?",
+   "punchline": "Kernel.",
+   "keywords": [
+    [
+     "\\bkernel\\b",
+     "\\bcorn\\b"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-223",
+   "index": 223,
+   "setup": "What do you call someone with no nose?",
+   "punchline": "Nobody knows.",
+   "keywords": [
+    [
+     "nobody knows",
+     "no nose"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-230",
+   "index": 230,
+   "setup": "What do you get when you cross a rabbit with a water hose?",
+   "punchline": "Hare spray.",
+   "keywords": [
+    [
+     "hare spray"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-247",
+   "index": 247,
+   "setup": "What is the tallest building in the world?",
+   "punchline": "The library, it\u2019s got the most stories!",
+   "keywords": [
+    [
+     "most stories|many stories",
+     "library"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-249",
+   "index": 249,
+   "setup": "What kind of award did the dentist receive?",
+   "punchline": "A little plaque.",
+   "keywords": [
+    [
+     "plaque",
+     "dentist"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-257",
+   "index": 257,
+   "setup": "What lies at the bottom of the ocean and twitches?",
+   "punchline": "A nervous wreck.",
+   "keywords": [
+    [
+     "nervous wreck",
+     "ocean"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-263",
+   "index": 263,
+   "setup": "What's black and white and read all over?",
+   "punchline": "The newspaper.",
+   "keywords": [
+    [
+     "black and white and re(a)?d all over"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-268",
+   "index": 268,
+   "setup": "What's the best thing about elevator jokes?",
+   "punchline": "They work on so many levels.",
+   "keywords": [
+    [
+     "elevator",
+     "so many levels"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-272",
+   "index": 272,
+   "setup": "What's the worst part about being a cross-eyed teacher?",
+   "punchline": "They can't control their pupils.",
+   "keywords": [
+    [
+     "pupils",
+     "cross-?eyed"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-277",
+   "index": 277,
+   "setup": "What\u2019s the advantage of living in Switzerland?",
+   "punchline": "Well, the flag is a big plus.",
+   "keywords": [
+    [
+     "big plus",
+     "switzerland|swiss"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-279",
+   "index": 279,
+   "setup": "When do doctors get angry?",
+   "punchline": "When they run out of patients.",
+   "keywords": [
+    [
+     "run out of patients"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-280",
+   "index": 280,
+   "setup": "When does a joke become a dad joke?",
+   "punchline": "When it becomes apparent.",
+   "keywords": [
+    [
+     "dad joke",
+     "apparent"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-281",
+   "index": 281,
+   "setup": "When is a door not a door?",
+   "punchline": "When it's ajar.",
+   "keywords": [
+    [
+     "\\bajar\\b",
+     "door"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-297",
+   "index": 297,
+   "setup": "Why are fish easy to weigh?",
+   "punchline": "Because they have their own scales.",
+   "keywords": [
+    [
+     "their own scales",
+     "fish"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-299",
+   "index": 299,
+   "setup": "Why are ghosts bad liars?",
+   "punchline": "Because you can see right through them!",
+   "keywords": [
+    [
+     "see right through",
+     "ghost"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-307",
+   "index": 307,
+   "setup": "Why can't your nose be 12 inches long?",
+   "punchline": "Because then it'd be a foot!",
+   "keywords": [
+    [
+     "\\ba foot\\b",
+     "nose"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-311",
+   "index": 311,
+   "setup": "Why did Dracula lie in the wrong coffin?",
+   "punchline": "He made a grave mistake.",
+   "keywords": [
+    [
+     "grave mistake",
+     "dracula|vampire|coffin"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-312",
+   "index": 312,
+   "setup": "Why did Sweden start painting barcodes on the sides of their battleships?",
+   "punchline": "So they could Scandinavian.",
+   "keywords": [
+    [
+     "scandinavian",
+     "barcode"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-313",
+   "index": 313,
+   "setup": "Why did the A go to the bathroom and come out as an E?",
+   "punchline": "Because he had a vowel movement.",
+   "keywords": [
+    [
+     "vowel movement"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-316",
+   "index": 316,
+   "setup": "Why did the burglar hang his mugshot on the wall?",
+   "punchline": "To prove that he was framed!",
+   "keywords": [
+    [
+     "framed",
+     "mugshot"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-317",
+   "index": 317,
+   "setup": "Why did the chicken get a penalty?",
+   "punchline": "For fowl play.",
+   "keywords": [
+    [
+     "fowl play"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-318",
+   "index": 318,
+   "setup": "Why did the coffee file a police report?",
+   "punchline": "It got mugged.",
+   "keywords": [
+    [
+     "\\bmugged\\b",
+     "coffee"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-326",
+   "index": 326,
+   "setup": "Why did the kid cross the playground?",
+   "punchline": "To get to the other slide.",
+   "keywords": [
+    [
+     "other slide"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-327",
+   "index": 327,
+   "setup": "Why did the man put his money in the freezer?",
+   "punchline": "He wanted cold hard cash!",
+   "keywords": [
+    [
+     "cold hard cash",
+     "freezer"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-329",
+   "index": 329,
+   "setup": "Why did the melons plan a big wedding?",
+   "punchline": "Because they cantaloupe!",
+   "keywords": [
+    [
+     "cantaloupe"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-332",
+   "index": 332,
+   "setup": "Why did the scarecrow win an award?",
+   "punchline": "Because he was outstanding in his field.",
+   "keywords": [
+    [
+     "outstanding in (his|her|their|its|the|my|your) field"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-333",
+   "index": 333,
+   "setup": "Why did the tomato blush?",
+   "punchline": "Because it saw the salad dressing.",
+   "keywords": [
+    [
+     "salad dressing",
+     "tomato"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-335",
+   "index": 335,
+   "setup": "Why did the worker get fired from the orange juice factory?",
+   "punchline": "Lack of concentration.",
+   "keywords": [
+    [
+     "concentrat",
+     "orange juice"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-338",
+   "index": 338,
+   "setup": "Why didn\u2019t the skeleton cross the road?",
+   "punchline": "Because he had no guts.",
+   "keywords": [
+    [
+     "\\bguts\\b",
+     "skeleton"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-342",
+   "index": 342,
+   "setup": "Why do bees hum?",
+   "punchline": "Because they don't know the words.",
+   "keywords": [
+    [
+     "know the words",
+     "\\bbees?\\b"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-343",
+   "index": 343,
+   "setup": "Why do birds fly south for the winter?",
+   "punchline": "Because it's too far to walk.",
+   "keywords": [
+    [
+     "too far to walk"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-345",
+   "index": 345,
+   "setup": "Why do crabs never give to charity?",
+   "punchline": "Because they\u2019re shellfish.",
+   "keywords": [
+    [
+     "shellfish",
+     "charity"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-354",
+   "index": 354,
+   "setup": "Why do you never see elephants hiding in trees?",
+   "punchline": "Because they're so good at it.",
+   "keywords": [
+    [
+     "elephant",
+     "hiding in trees|good at it"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-356",
+   "index": 356,
+   "setup": "Why does a Moon-rock taste better than an Earth-rock?",
+   "punchline": "Because it's a little meteor.",
+   "keywords": [
+    [
+     "little meteor|meteor",
+     "moon-?rock"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-360",
+   "index": 360,
+   "setup": "Why does Waldo only wear stripes?",
+   "punchline": "Because he doesn't want to be spotted.",
+   "keywords": [
+    [
+     "waldo",
+     "spotted"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-376",
+   "index": 376,
+   "setup": "Why is seven bigger than nine?",
+   "punchline": "Because seven ate nine.",
+   "keywords": [
+    [
+     "seven ate nine|7 8 9"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-385",
+   "index": 385,
+   "setup": "My older brother always tore the last pages of my comic books, and never told me why.",
+   "punchline": "I had to draw my own conclusions.",
+   "keywords": [
+    [
+     "draw my own conclusions"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-391",
+   "index": 391,
+   "setup": "Did you hear about the Viking who was reincarnated?",
+   "punchline": "He was Bjorn again",
+   "keywords": [
+    [
+     "bjorn again"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-392",
+   "index": 392,
+   "setup": "What does the mermaid wear to math class?",
+   "punchline": "Algae-bra.",
+   "keywords": [
+    [
+     "algae-?bra"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-421",
+   "index": 421,
+   "setup": "Why did the math book look sad?",
+   "punchline": "Because it had too many problems.",
+   "keywords": [
+    [
+     "too many problems",
+     "maths? book"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-428",
+   "index": 428,
+   "setup": "Why don't scientists trust atoms?",
+   "punchline": "Because they make up everything.",
+   "keywords": [
+    [
+     "atoms",
+     "make up everything"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-448",
+   "index": 448,
+   "setup": "Why don't skeletons fight each other?",
+   "punchline": "They don't have the guts.",
+   "keywords": [
+    [
+     "\\bguts\\b",
+     "skeleton"
+    ]
+   ]
+  },
+  {
+   "id": "ojapi-449",
+   "index": 449,
+   "setup": "What do you call fake spaghetti?",
+   "punchline": "An impasta.",
+   "keywords": [
+    [
+     "\\bimpasta\\b"
+    ]
+   ]
+  }
+ ]
+}

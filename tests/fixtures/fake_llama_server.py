@@ -57,7 +57,10 @@ class H(BaseHTTPRequestHandler):
         lines = []
         for _ in range(want):
             counter["n"] += 1
-            lines.append(f"Placeholder output {counter['n']} from the fake server.")
+            k = counter["n"]  # unique made-up tag words: lines differing only by a number are
+            # near-duplicates to the known-joke check, which would hold them
+            tag = " ".join("qz" + chr(97 + (3 * k + j) // 26 % 26) + chr(97 + (3 * k + j) % 26) for j in range(3))
+            lines.append(f"Placeholder output {k} from the fake server, {tag}.")
         self._send(200, {"choices": [{"message": {"role": "assistant", "content": json.dumps({"jokes": lines})},
                                       "finish_reason": "stop"}],
                          "usage": {"completion_tokens": 20 * want},

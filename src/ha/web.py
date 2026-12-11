@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.templating import Jinja2Templates
 
-from . import analysis, config, critics, db, generators, jobs, rating, reveal
+from . import analysis, config, critics, db, generators, jobs, known, rating, reveal
 from .claude_client import ClaudeClient
 from .engines.claude_engine import ClaudeEngine
 from .engines.llama_engine import LlamaServerEngine
@@ -256,7 +256,7 @@ def lab_page(request: Request, conn=Depends(get_conn)):
         mono=analysis.monoculture(conn, focus.cv_id, stats) if focus else {"rows": [], "top_n": 0},
         cost=analysis.cost_summary(conn), batches=analysis.batches(conn), gpu=analysis.gpu_status(conn),
         gens=_generators(conn), recent=jobs.RECENT[:3], grade_min=config.GRADE_MIN_N, min_pairs=config.LEADERBOARD_MIN_PAIRS,
-        review_n=len(analysis.review_queue(conn)),
+        review_n=len(analysis.review_queue(conn)), known_n=len(known.held_list(conn)),
     ))
 
 
@@ -286,7 +286,9 @@ def lab_run_batch(generator: str = Form(...), count: int = Form(20), conn=Depend
         make = lambda c: LlamaServerEngine(name)  # noqa: E731
     else:
         raise HTTPException(400, "unknown generator")
-    jobs.submit(queue, f"batch {generator} x{count}", lambda c: generators.run_batch(c, make(c), count))
+    # known_client: the Claude layer of the known-joke check, one call per batch (known.py)
+    jobs.submit(queue, f"batch {generator} x{count}",
+                lambda c: generators.run_batch(c, make(c), count, known_client=ClaudeClient(c)))
     return RedirectResponse("/lab", status_code=303)
 
 
@@ -299,13 +301,17 @@ def lab_stop(conn=Depends(get_conn)):
 @app.get("/lab/review", response_class=HTMLResponse, dependencies=[Depends(local_only)])
 def review_page(request: Request, conn=Depends(get_conn)):
     return templates.TemplateResponse(request, "review.html", _ctx(
-        request, conn, "lab", queue=analysis.review_queue(conn), reasons=rating.REPORT_REASONS))
+        request, conn, "lab", queue=analysis.review_queue(conn), reasons=rating.REPORT_REASONS,
+        known=known.held_list(conn), fuzzy_min=config.KNOWN_FUZZY_MIN,
+        claude_min=config.KNOWN_CLAUDE_MIN_CONFIDENCE))
 
 
 @app.post("/lab/review/{joke_id}/{decision}", dependencies=[Depends(local_only), Depends(same_site_only)])
 def review_decide(joke_id: int, decision: str, conn=Depends(get_conn)):
     if decision == "approve":
-        conn.execute("UPDATE jokes SET status = 'active' WHERE id = ? AND status IN ('held', 'hidden')", (joke_id,))
+        # A known-joke hold is released only through /lab/known/<id>/release, which records it.
+        conn.execute("UPDATE jokes SET status = 'active', hold_reason = NULL WHERE id = ? AND status IN ('held', 'hidden') "
+                     "AND COALESCE(hold_reason, '') != 'known'", (joke_id,))
         conn.execute("UPDATE reports SET resolved = 'approved' WHERE joke_id = ? AND resolved IS NULL", (joke_id,))
     elif decision == "remove":
         conn.execute("UPDATE jokes SET status = 'removed' WHERE id = ?", (joke_id,))
@@ -314,3 +320,10 @@ def review_decide(joke_id: int, decision: str, conn=Depends(get_conn)):
         raise HTTPException(400, "approve or remove")
     return RedirectResponse("/lab/review", status_code=303)
 
+
+@app.post("/lab/known/{joke_id}/release", dependencies=[Depends(local_only), Depends(same_site_only)])
+def known_release(joke_id: int, note: str = Form(""), conn=Depends(get_conn)):
+    """'It's actually original': back to active, and the decision is recorded (known.py)."""
+    if not known.release(conn, joke_id, note):
+        raise HTTPException(409, "not held as a known joke")
+    return RedirectResponse("/lab/review#known", status_code=303)

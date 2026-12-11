@@ -10,6 +10,9 @@
   ha stats                     a short text summary
   ha purge-invite CODE         delete every rater (and their ratings) who joined via CODE,
                                e.g. the scripted end-to-end rater, which is NOT a human
+  ha known-check [--claude]    run the known-joke check over the whole pool (local layer;
+                               --claude adds one real haiku call per batch). Holds, never deletes
+  ha known-release ID [--note] release a joke held as known ("it's actually original")
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ import shutil
 import sqlite3
 import sys
 
-from . import analysis, config, critics, db, generators, rating, seed
+from . import analysis, config, critics, db, generators, known, rating, seed
 
 
 def _conn() -> sqlite3.Connection:
@@ -79,11 +82,12 @@ def cmd_gen(args) -> int:
     if not ok:
         print(f"Not available: {why}", file=sys.stderr)
         return 2
-    bid = generators.run_batch(conn, eng, args.count)
+    from .claude_client import ClaudeClient
+    bid = generators.run_batch(conn, eng, args.count, known_client=ClaudeClient(conn))
     b = conn.execute("SELECT * FROM batches WHERE id = ?", (bid,)).fetchone()
     cost = conn.execute("SELECT COALESCE(SUM(total_cost_usd),0) FROM llm_calls WHERE batch_id = ?", (bid,)).fetchone()[0]
     print(f"B-{bid:03d} {b['engine']}: made {b['made']}, kept {b['kept']}, duplicates {b['duplicates']}, "
-          f"over length {b['over_length']}, held {b['held']}, hard-dropped {b['dropped_hard']}; "
+          f"over length {b['over_length']}, held {b['held']}, known {b['known']}, hard-dropped {b['dropped_hard']}; "
           f"API-equivalent ${cost:.4f}")
     job = conn.execute("SELECT note FROM gpu_jobs WHERE batch_id = ?", (bid,)).fetchone()
     if job and job["note"]:
@@ -171,6 +175,47 @@ def cmd_purge_invite(args) -> int:
     return 0
 
 
+def cmd_known_check(args) -> int:
+    from .claude_client import ClaudeClient
+    conn = _conn()
+    before = conn.execute("SELECT COUNT(*) FROM jokes").fetchone()[0]
+    scans = known.scan(conn, ClaudeClient(conn) if args.claude else None)
+    after = conn.execute("SELECT COUNT(*) FROM jokes").fetchone()[0]
+    assert before == after, "the known-joke check must never delete a joke"
+    print(f"Known-joke check over {before} jokes (fuzzy >= {config.KNOWN_FUZZY_MIN}, "
+          f"Claude confidence >= {config.KNOWN_CLAUDE_MIN_CONFIDENCE}).")
+    if not args.claude:
+        print("Claude layer: not run (add --claude for one real haiku call per batch).")
+    total = 0.0
+    for s in scans:
+        name = f"B-{s.batch_id:03d}" if s.batch_id is not None else "no batch"
+        layers = ", ".join(f"{k} {len(v)}" for k, v in sorted(s.by_layer.items())) or "none"
+        line = f"{name} {s.engine}: checked {s.checked}; local {len(s.local)} ({layers})"
+        if s.claude is not None:
+            both = s.local & s.claude
+            line += (f"; Claude {len(s.claude)}; both {len(both)}, local only {len(s.local - s.claude)}, "
+                     f"Claude only {len(s.claude - s.local)}; ${s.cost:.4f} API-equivalent")
+        elif s.error:
+            line += f"; Claude FAILED: {s.error}"
+        line += f"; held now {s.held_now}" + (" (human controls: recorded, never held)" if s.exempt else "")
+        total += s.cost
+        print(line)
+    if args.claude:
+        print(f"Claude total: ${total:.4f} API-equivalent (see the ledger, purpose 'known-check').")
+    print(f"Jokes before and after: {before} = {after}. Nothing deleted.")
+    return 0
+
+
+def cmd_known_release(args) -> int:
+    conn = _conn()
+    if not known.release(conn, args.joke_id, args.note or ""):
+        print(f"Joke {args.joke_id} is not held as a known joke.", file=sys.stderr)
+        return 1
+    conn.commit()
+    print(f"Released joke {args.joke_id}; the decision is recorded.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="ha", description="Ha? - the blind joke test")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -200,6 +245,13 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("purge-invite")
     s.add_argument("code")
     s.set_defaults(fn=cmd_purge_invite)
+    s = sub.add_parser("known-check")
+    s.add_argument("--claude", action="store_true", help="also run the Claude layer (real calls, recorded cost)")
+    s.set_defaults(fn=cmd_known_check)
+    s = sub.add_parser("known-release")
+    s.add_argument("joke_id", type=int)
+    s.add_argument("--note")
+    s.set_defaults(fn=cmd_known_release)
     args = p.parse_args(argv)
     return args.fn(args)
 

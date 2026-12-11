@@ -12,7 +12,8 @@ import signal
 import sqlite3
 import threading
 
-from . import pool
+from . import known, pool
+from .claude_client import ClaudeCallError, ClaudeClient
 from .engines.base import Engine, GeneratorPrompt, RunHooks, load_prompt
 
 
@@ -48,9 +49,15 @@ def _acquire_gpu(conn: sqlite3.Connection, batch_id: int, engine: Engine, n: int
 
 
 def run_batch(conn: sqlite3.Connection, engine: Engine, n: int, prompt: GeneratorPrompt | None = None,
-              batch_id: int | None = None) -> int:
+              batch_id: int | None = None, known_client: ClaudeClient | None = None) -> int:
     """Run one batch to completion (blocking). Returns the batch id. Raises on failure,
-    after marking the batch 'failed'."""
+    after marking the batch 'failed'.
+
+    known_client: the Claude layer of the known-joke check (one call for the batch, after
+    intake). The lab and the CLI always pass one; None skips that layer (tests, offline), and
+    the batch row then says so in `error`. A failed check call does not fail the batch: the
+    local layer has already run, the failure is in the ledger and in `error`, and
+    `ha known-check --claude` re-runs it."""
     prompt = prompt or load_prompt("v1")
     if batch_id is None:
         batch_id = create_batch(conn, engine, n, prompt.version)
@@ -75,12 +82,29 @@ def run_batch(conn: sqlite3.Connection, engine: Engine, n: int, prompt: Generato
 
         out = engine.generate(n, prompt, RunHooks(progress=on_progress, pid=on_pid, stop=stop, batch_id=batch_id))
         rep = pool.intake(conn, out.jokes, engine.source, batch_id=batch_id)
+        notes = ["stopped early"] if stop.is_set() else []
         conn.execute(
-            """UPDATE batches SET made=?, kept=?, duplicates=?, over_length=?, held=?, dropped_hard=?,
-                 tok_per_s=?, status='done', error=?, finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            """UPDATE batches SET made=?, kept=?, duplicates=?, over_length=?, held=?, known=?, dropped_hard=?,
+                 tok_per_s=? WHERE id=?""",
+            (rep.made, rep.kept, rep.duplicates, rep.over_length, rep.held, rep.known, rep.dropped_hard,
+             out.tok_per_s, batch_id),
+        )
+        conn.commit()
+        if known_client is None:
+            notes.append("known check: Claude layer not run")
+        elif rep.joke_ids:
+            texts = conn.execute(
+                f"SELECT id, text FROM jokes WHERE id IN ({','.join('?' * len(rep.joke_ids))})", rep.joke_ids
+            ).fetchall()
+            try:
+                verdicts, _ = known.claude_check(conn, known_client, [(r["id"], r["text"]) for r in texts], batch_id=batch_id)
+                known.apply_claude(conn, verdicts)
+            except ClaudeCallError as e:
+                notes.append(f"known check (Claude) failed: {e}")
+        conn.execute(
+            """UPDATE batches SET status='done', error=?, finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
                WHERE id=?""",
-            (rep.made, rep.kept, rep.duplicates, rep.over_length, rep.held, rep.dropped_hard,
-             out.tok_per_s, "stopped early" if stop.is_set() else None, batch_id),
+            ("; ".join(notes) or None, batch_id),
         )
         if gpu_job:
             conn.execute(

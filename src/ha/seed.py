@@ -30,8 +30,8 @@ def load_human_seed(conn: sqlite3.Connection, path: Path | None = None) -> pool.
     ).lastrowid
     rep = pool.intake(conn, texts, "human-pd", batch_id=bid, refs=refs)
     conn.execute(
-        """UPDATE batches SET made=?, kept=?, duplicates=?, over_length=?, held=?, dropped_hard=?, status='done',
+        """UPDATE batches SET made=?, kept=?, duplicates=?, over_length=?, held=?, known=?, dropped_hard=?, status='done',
              finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?""",
-        (rep.made, rep.kept, rep.duplicates, rep.over_length, rep.held, rep.dropped_hard, bid),
+        (rep.made, rep.kept, rep.duplicates, rep.over_length, rep.held, rep.known, rep.dropped_hard, bid),
     )
     return rep

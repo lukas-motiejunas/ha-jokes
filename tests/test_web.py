@@ -6,13 +6,15 @@ from fastapi.testclient import TestClient
 from ha import db, pool, rating
 from ha.web import app
 
+from ha.engines.fake import placeholder_lines
+
 from .conftest import add_jokes
 
 
 @pytest.fixture
 def client(conn):
-    add_jokes(conn, [f"Claude-written placeholder {i}." for i in range(15)], "claude-haiku")
-    add_jokes(conn, [f"Human-written placeholder {i}." for i in range(15)], "human-pd")
+    add_jokes(conn, placeholder_lines("Claude-written placeholder", 15), "claude-haiku")
+    add_jokes(conn, placeholder_lines("Human-written placeholder", 15), "human-pd")
     rating.create_invite(conn, "friends", "inv1")
     conn.commit()
     with TestClient(app) as c:
@@ -130,7 +132,10 @@ def test_lab_buttons_run_jobs(client, conn, monkeypatch):
             n = len(_re.findall(r"^\[\d+\]", prompt, flags=_re.M))
             return {"scores": [{"i": i, "score": 3, "topic": "work", "reason": "ok", "flag_minor": False}
                                for i in range(1, n + 1)]}
-        return {"jokes": [f"Lab button placeholder {i}." for i in range(int(prompt.split()[1]))]}
+        if prompt.startswith("Check these jokes"):  # the known-joke check's Claude layer
+            n = len(_re.findall(r"^\[\d+\]", prompt, flags=_re.M))
+            return {"verdicts": [{"i": i, "known": False, "confidence": 0.1, "what": ""} for i in range(1, n + 1)]}
+        return {"jokes": placeholder_lines("Lab button placeholder", int(prompt.split()[1]))}
 
     runner = fake_runner(respond)
     monkeypatch.setattr(web, "ClaudeClient", lambda c: ClaudeClient(c, runner=runner))
@@ -151,5 +156,7 @@ def test_lab_buttons_run_jobs(client, conn, monkeypatch):
     assert client.post("/lab/critics/run", data={"limit": "25"}, follow_redirects=False).status_code == 303
     assert conn.execute("SELECT COUNT(*) FROM batches WHERE engine = 'claude:haiku' AND status = 'done'").fetchone()[0] == 1
     assert conn.execute("SELECT COUNT(DISTINCT critic_version_id) FROM critic_scores").fetchone()[0] == 4
-    assert conn.execute("SELECT COUNT(*) FROM llm_calls").fetchone()[0] >= 5
+    assert conn.execute("SELECT COUNT(*) FROM llm_calls").fetchone()[0] >= 6
+    # the batch got its one known-joke check call, through the same (fake) client
+    assert conn.execute("SELECT COUNT(*) FROM llm_calls WHERE purpose = 'known-check'").fetchone()[0] == 1
     assert client.post("/lab/batches/run", data={"generator": "rm -rf", "count": "5"}).status_code == 400

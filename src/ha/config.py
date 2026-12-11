@@ -39,6 +39,16 @@ MAX_JOKE_CHARS = 400  # longer jokes stay in the lab, raters never see them
 # --- moderation (concept section 4) -------------------------------------------------
 AUTO_HIDE_REPORTS = 2  # distinct reporters before a joke hides for everyone
 
+# --- the known-joke check (src/ha/known.py) ----------------------------------------------
+# NOT from the concept: the owner chose a known-joke check at intake on 2026-12-11, after
+# B-003 came back with stock puns. All four numbers are ASSUMED by the builder; how they
+# were picked is in STATUS.md ("Known-joke check"). Change them with the owner.
+KNOWN_FUZZY_MIN = 0.6  # content-word Jaccard at or above this = "the same joke"
+KNOWN_FUZZY_MIN_TOKENS = 3  # below this many content words a joke is not fuzzy-matched
+KNOWN_CLAUDE_MIN_CONFIDENCE = 0.7  # Claude "known" holds a joke only at this confidence
+KNOWN_CLAUDE_MODEL = "haiku"
+KNOWN_CLAUDE_MAX_PER_CALL = 100  # one call per batch, up to this many jokes per call
+
 # --- GPU (concept section 5.4) ---------------------------------------------------------
 GPU_MIN_FREE_MIB = 9 * 1024
 

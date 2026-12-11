@@ -13,6 +13,8 @@ from ha.engines.claude_engine import ClaudeEngine
 from ha.engines.llama_engine import LOCAL_MODELS, LlamaServerEngine
 from ha.claude_client import ClaudeClient
 
+from ha.engines.fake import placeholder_lines
+
 from .conftest import FIXTURES, fake_runner
 
 
@@ -53,7 +55,7 @@ def test_gpu_slot_is_exclusive(conn):
 def test_claude_engine_through_the_one_client(conn):
     def respond(argv, prompt):
         n = int(prompt.split()[1])
-        return {"jokes": [f"Claude placeholder {i}." for i in range(n)]}
+        return {"jokes": placeholder_lines("Claude placeholder", n)}
     eng = ClaudeEngine(conn, model="haiku", client=ClaudeClient(conn, runner=fake_runner(respond)))
     bid = generators.run_batch(conn, eng, 25)
     assert conn.execute("SELECT kept FROM batches WHERE id = ?", (bid,)).fetchone()[0] >= 20
@@ -145,7 +147,7 @@ def test_stop_button_kills_the_server_and_keeps_what_was_made(conn, tmp_path, mo
     t.join(timeout=30)
     assert "error" not in result, result
     b = conn.execute("SELECT * FROM batches WHERE id = ?", (result["bid"],)).fetchone()
-    assert b["status"] == "done" and b["error"] == "stopped early"
+    assert b["status"] == "done" and b["error"].split("; ")[0] == "stopped early"
     assert 10 <= b["kept"] < 200
     job = conn.execute("SELECT * FROM gpu_jobs").fetchone()
     assert job["status"] == "done" and not _alive(job["pid"])
