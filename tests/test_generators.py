@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import time
 
@@ -70,8 +71,13 @@ def _fake_llama(tmp_path, monkeypatch, free_mib=11000):
     monkeypatch.setenv("HA_LLAMA_SERVER", json.dumps([py, "-I", str(FIXTURES / "fake_llama_server.py")]))
     pidfile = tmp_path / "pid"
     monkeypatch.setenv("FAKE_LLAMA_PIDFILE", str(pidfile))
+
+    def used_mib():
+        # A stand-in nvidia-smi: 1000 MiB for the desktop, 7000 while the server is alive.
+        return 7000 if pidfile.exists() and _alive(int(pidfile.read_text() or 0)) else 1000
+
     return LlamaServerEngine("qwen-abliterated", per_request=5, parallel=2, gpu_free=lambda: free_mib,
-                             startup_timeout_s=30), pidfile
+                             gpu_used=used_mib, startup_timeout_s=30), pidfile
 
 
 def _alive(pid: int) -> bool:
@@ -103,6 +109,78 @@ def test_llama_engine_lifecycle_against_fake_server(conn, tmp_path, monkeypatch)
     while _alive(job["pid"]) and time.time() < deadline:
         time.sleep(0.1)
     assert not _alive(job["pid"]), "llama-server must be stopped after the batch"
+    # The notes carry the VRAM readings around the server's life and the decode speed.
+    assert "peak VRAM 7,000 MiB used (6,000 over the 1,000 MiB" in job["note"]
+    assert "after stop 1,000 MiB used" in job["note"]
+    assert "decode 50.0 tok/s per stream" in job["note"]
+    assert "server ready in" in job["note"]
+
+
+def test_stop_button_kills_the_server_and_keeps_what_was_made(conn, tmp_path, monkeypatch):
+    """The lab's Stop: kill exactly the recorded PID; the batch keeps the jokes made so far."""
+    import threading
+    from ha import db
+    eng, pidfile = _fake_llama(tmp_path, monkeypatch)
+    monkeypatch.setenv("FAKE_LLAMA_DELAY", "0.4")
+    result = {}
+
+    def run():
+        c = db.connect()
+        try:
+            result["bid"] = generators.run_batch(c, eng, 200)
+        except Exception as e:  # pragma: no cover - reported by the assert below
+            result["error"] = e
+        finally:
+            c.close()
+
+    t = threading.Thread(target=run)
+    t.start()
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        row = conn.execute("SELECT pid, progress FROM gpu_jobs WHERE status = 'running'").fetchone()
+        if row and row["pid"] and row["progress"] >= 10:
+            break
+        time.sleep(0.05)
+    assert "Stop sent" in generators.stop_gpu_batch(conn)
+    t.join(timeout=30)
+    assert "error" not in result, result
+    b = conn.execute("SELECT * FROM batches WHERE id = ?", (result["bid"],)).fetchone()
+    assert b["status"] == "done" and b["error"] == "stopped early"
+    assert 10 <= b["kept"] < 200
+    job = conn.execute("SELECT * FROM gpu_jobs").fetchone()
+    assert job["status"] == "done" and not _alive(job["pid"])
+
+
+def test_llama_engine_flags_exist_in_the_real_help(monkeypatch):
+    """Every flag the engine passes must exist in the help of the pinned llama.cpp build
+    (captured from the real binary). A new flag, or a new pinned build, fails here first."""
+    help_text = (FIXTURES / f"llama_server_{config.LLAMA_CPP_TAG}_help.txt").read_text(encoding="utf-8")
+    known = set(re.findall(r"(?<![\w-])(--?[a-z][a-z0-9-]*)", help_text))
+    monkeypatch.setenv("HA_LLAMA_SERVER", "llama-server.exe")
+    eng = LlamaServerEngine("qwen-abliterated")
+    cmd = eng.command(1234, config.ROOT / "x.log")
+    flags = [a for a in cmd if a.startswith("-") and not a.lstrip("-").isdigit()]
+    assert flags, cmd
+    assert [f for f in flags if f not in known] == []
+    assert cmd[cmd.index("-rea") + 1] == "off"
+    assert re.search(r"^-rea, +--reasoning \[on\|off\|auto\]", help_text, re.M)
+
+
+def test_llama_server_comes_from_the_pinned_runtime_only(monkeypatch):
+    from ha.engines.llama_engine import server_command
+    assert server_command() is None  # nothing in the (empty, per-test) runtime dir; PATH is never used
+    exe = config.RUNTIME_DIR / "llama.cpp" / config.LLAMA_CPP_TAG / (
+        "llama-server.exe" if os.name == "nt" else "llama-server")
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    assert server_command() == [str(exe)]
+    monkeypatch.setenv("HA_LLAMA_SERVER", "C:/elsewhere/llama-server.exe")
+    assert server_command() == ["C:/elsewhere/llama-server.exe"]
+
+
+def test_tests_never_see_the_real_runtime():
+    real_default = config.ROOT.parent / "ha-runtime"
+    assert config.RUNTIME_DIR != real_default and config.MODELS_DIR != real_default / "models"
 
 
 def test_llama_engine_refuses_low_vram(conn, tmp_path, monkeypatch):

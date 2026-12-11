@@ -23,8 +23,13 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def _isolated_db(tmp_path, monkeypatch):
     monkeypatch.setenv("HA_FORBID_REAL_CLAUDE", "1")
     monkeypatch.setenv("HA_DB", str(tmp_path / "test.sqlite3"))
+    # The real runtime (llama-server, the 6.7 GB model) must be invisible to tests: a test
+    # that writes a fake model file must never land on the real one.
+    monkeypatch.setenv("HA_RUNTIME_DIR", str(tmp_path / "runtime"))
     monkeypatch.setenv("HA_MODELS_DIR", str(tmp_path / "models"))
+    monkeypatch.delenv("HA_LLAMA_SERVER", raising=False)
     from ha import config
+    monkeypatch.setattr(config, "RUNTIME_DIR", tmp_path / "runtime")
     monkeypatch.setattr(config, "MODELS_DIR", tmp_path / "models")
     yield
 

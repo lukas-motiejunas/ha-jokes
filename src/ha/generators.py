@@ -84,8 +84,8 @@ def run_batch(conn: sqlite3.Connection, engine: Engine, n: int, prompt: Generato
         )
         if gpu_job:
             conn.execute(
-                "UPDATE gpu_jobs SET status='done', ended_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
-                (gpu_job,),
+                "UPDATE gpu_jobs SET status='done', note=?, ended_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+                ("; ".join(out.notes) or None, gpu_job),  # peak VRAM, decode speed (llama_engine)
             )
         conn.commit()
         return batch_id

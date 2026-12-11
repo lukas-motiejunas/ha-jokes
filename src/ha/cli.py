@@ -85,6 +85,9 @@ def cmd_gen(args) -> int:
     print(f"B-{bid:03d} {b['engine']}: made {b['made']}, kept {b['kept']}, duplicates {b['duplicates']}, "
           f"over length {b['over_length']}, held {b['held']}, hard-dropped {b['dropped_hard']}; "
           f"API-equivalent ${cost:.4f}")
+    job = conn.execute("SELECT note FROM gpu_jobs WHERE batch_id = ?", (bid,)).fetchone()
+    if job and job["note"]:
+        print(f"GPU: {job['note']}")
     return 0
 
 

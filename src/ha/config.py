@@ -51,4 +51,17 @@ def db_path() -> Path:
 CRITICS_DIR = ROOT / "critics"
 PROMPTS_DIR = ROOT / "prompts"
 SEED_DIR = ROOT / "seed"
-MODELS_DIR = Path(os.environ.get("HA_MODELS_DIR", str(ROOT / "models")))
+
+# --- the local generator runtime (docs/model-download.md) -------------------------------
+# Binaries and weights live OUTSIDE the repo, in one runtime directory:
+#   <RUNTIME_DIR>/llama.cpp/<LLAMA_CPP_TAG>/llama-server(.exe)   (+ the CUDA DLLs beside it)
+#   <RUNTIME_DIR>/models/<the .gguf files named in engines/llama_engine.LOCAL_MODELS>
+# HA_RUNTIME_DIR moves the whole thing; the default is the sibling folder `../ha-runtime`.
+# HA_MODELS_DIR and HA_LLAMA_SERVER override the two halves separately.
+RUNTIME_DIR = Path(os.environ.get("HA_RUNTIME_DIR", str(ROOT.parent / "ha-runtime")))
+# The llama.cpp build whose flags (`-rea off`, `--no-webui`, `-np`, `--log-file`) and HTTP
+# shapes (/health 503 -> 200, response_format json_schema, `timings`) the engine was
+# checked against on 2026-12-11. A different build may rename flags: re-run the checks in
+# STATUS.md before changing this.
+LLAMA_CPP_TAG = "b13146"
+MODELS_DIR = Path(os.environ.get("HA_MODELS_DIR", str(RUNTIME_DIR / "models")))
