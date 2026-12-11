@@ -51,6 +51,8 @@ def test_hard_block_examples():
         "The teen and the porn star",
         "kids and sex jokes",
         "a schoolgirl strip routine",
+        "k\u200bids and s\u00adex jokes",  # invisible characters inside the words
+        "\u0441hild porn",  # Cyrillic es instead of c
     ]
     for t in blocked:
         assert safety.is_hard_blocked(t), t

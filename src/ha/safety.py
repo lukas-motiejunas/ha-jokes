@@ -17,6 +17,7 @@ Two very different rules live here:
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 from . import config
@@ -49,11 +50,31 @@ GENERATOR_RULE = (
 )
 
 
+# Look-alike letters (Cyrillic, Greek) folded to Latin before matching, so "\u0441hild" can't
+# slip past "child". Partial by design (the common lower-case ones); an ML classifier is the
+# planned replacement (concept section 4, "Later").
+_CONFUSABLES = str.maketrans({
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y",
+    "\u0445": "x", "\u0456": "i", "\u0458": "j", "\u0455": "s", "\u04bb": "h", "\u0501": "d",
+    "\u03bf": "o", "\u03b1": "a", "\u03b5": "e", "\u03b9": "i", "\u03ba": "k", "\u03bd": "v",
+    "\u03c1": "p", "\u03c4": "t", "\u03c5": "u", "\u03c7": "x",
+})
+
+
+def _fold(text: str) -> str:
+    """NFKC, drop invisible format characters (zero-width joiners, soft hyphens...), fold
+    look-alikes. Used for matching only; the stored text is normalise.py's job."""
+    t = unicodedata.normalize("NFKC", text)
+    t = "".join(c for c in t if unicodedata.category(c) != "Cf")
+    return t.translate(_CONFUSABLES)
+
+
 def is_hard_blocked(text: str) -> bool:
     """True when the text must be dropped before storage. Always on; no override exists."""
-    if _ALWAYS_RE.search(text):
+    t = _fold(text)
+    if _ALWAYS_RE.search(t):
         return True
-    return bool(_MINOR_RE.search(text) and _SEXUAL_RE.search(text))
+    return bool(_MINOR_RE.search(t) and _SEXUAL_RE.search(t))
 
 
 def _denylist_path() -> Path:

@@ -93,3 +93,8 @@ def test_review_approve(client, conn):
     assert "retard" in client.get("/lab/review").text
     client.post(f"/lab/review/{jid}/approve")
     assert conn.execute("SELECT status FROM jokes WHERE id = ?", (jid,)).fetchone()[0] == "active"
+
+
+def test_foreign_host_header_refused(client):
+    # DNS rebinding: a page on evil.example resolving to 127.0.0.1 still sends its own Host.
+    assert client.get("/lab", headers={"Host": "evil.example"}).status_code == 400

@@ -22,6 +22,8 @@ _SPACES = re.compile(r"[ \t\r\n\u00a0\u2000-\u200b\u202f\u205f\u3000]+")
 
 def normalise(text: str) -> str:
     t = unicodedata.normalize("NFKC", text)
+    # Invisible format characters (zero-width space/joiner, soft hyphen, BOM): never content.
+    t = "".join(c for c in t if unicodedata.category(c) != "Cf")
     for k, v in _QUOTES.items():
         t = t.replace(k, v)
     t = t.replace("\u2026", "...")
