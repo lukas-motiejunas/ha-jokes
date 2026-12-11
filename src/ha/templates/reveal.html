@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Ha? - your reveal{% endblock %}
+{% block main %}
+{% if not rv.ready %}
+  <section class="hero">
+    <div class="eyebrow">{{ rv.scored }} of 20 rated</div>
+    <h1>Your reveal is <em>{{ rv.to_go }} joke{{ '' if rv.to_go == 1 else 's' }}</em> away.</h1>
+    <p>No peeking. Authors are revealed only for jokes you've already rated, and you haven't rated enough of them yet.</p>
+  </section>
+  <div class="cta"><a class="btn primary" href="/">Keep rating</a></div>
+{% else %}
+  <section class="hero">
+    <div class="eyebrow">{{ rv.scored }} jokes rated. The Big Reveal.</div>
+    {% if rv.closest %}
+    <h1>You laugh like a <em>{{ rv.closest.name }}</em>.</h1>
+    <p>Of all our AI critics, your taste lines up best with the one we told to be {{ rv.closest.tagline }}. Make of that what you will.</p>
+    {% else %}
+    <h1>You laugh like a <em>Mystery</em>.</h1>
+    <p>Our AI critics haven't read enough of your jokes yet, so nobody can say who you laugh like. Not even the robots. Rate more while they catch up.</p>
+    {% endif %}
+  </section>
+
+  <section class="vs3">
+    <div class="card">
+      <div class="who"><span class="mk crowd"></span>You vs the crowd</div>
+      <div class="big">{% if rv.crowd_rho is not none %}{{ '%.2f' % rv.crowd_rho }}{% else %}&ndash;{% endif %} <small>&rho;</small></div>
+      <div class="say">{{ rv.crowd_say }}</div>
+      <div class="meter"><i style="width:{{ ([rv.crowd_rho or 0, 0]|max * 100)|round(0) }}%"></i></div>
+    </div>
+    <div class="card">
+      <div class="who"><span class="mk critic"></span>Your closest AI critic</div>
+      {% if rv.closest %}
+      <div class="big">{{ '%.2f' % rv.closest.rho }} <small>&rho;</small></div>
+      <div class="say"><b>{{ rv.closest.name }} v{{ rv.closest.version }}</b>. You two should start a podcast nobody asked for.</div>
+      <div class="meter"><i style="width:{{ ([rv.closest.rho, 0]|max * 100)|round(0) }}%"></i></div>
+      {% else %}
+      <div class="big">&ndash; <small>&rho;</small></div>
+      <div class="say">No critic has scored at least 5 of your jokes yet.</div>
+      <div class="meter"><i style="width:0%"></i></div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="who"><span class="mk critic"></span>Your least-alike critic</div>
+      {% if rv.least %}
+      <div class="big">{{ '%.2f' % rv.least.rho }} <small>&rho;</small></div>
+      <div class="say"><b>{{ rv.least.name }} v{{ rv.least.version }}</b>{% if rv.least.rho >= 0.5 %}, and even that one mostly agrees with you. Suspiciously agreeable.{% else %} laughs at everything you don't.{% endif %}</div>
+      <div class="meter"><i style="width:{{ ([rv.least.rho, 0]|max * 100)|round(0) }}%"></i></div>
+      {% else %}
+      <div class="big">&ndash; <small>&rho;</small></div>
+      <div class="say">It takes two critics to have a least-alike one.</div>
+      <div class="meter"><i style="width:0%"></i></div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card panel">
+    <div class="head">
+      <h2>Joke by joke <span class="muted">{{ rv.strips|length }} of your {{ rv.scored }}, with the author revealed</span></h2>
+      <div class="legend" aria-label="Legend">
+        <span><i class="mk you"></i>You</span>
+        <span><i class="mk crowd"></i>Crowd average</span>
+        {% if rv.closest %}<span><i class="mk critic"></i>{{ rv.closest.name }} v{{ rv.closest.version }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="scale-axis" aria-hidden="true">
+      <span class="spacer"></span>
+      <div class="lbl"><span style="left:0;transform:none">1 groan</span><span style="left:50%">3 heh</span><span style="left:100%;transform:translateX(-100%)">5 dying</span></div>
+    </div>
+
+    <div class="strips">
+      {% for s in rv.strips %}
+      <div class="strip">
+        <div class="t">{{ s.text }} <span class="src">{{ s.label }}</span></div>
+        <div class="track"><i class="axis"></i>{% for p in [0, 25, 50, 75, 100] %}<i class="tick" style="left:{{ p }}%"></i>{% endfor %}
+          {% if s.critic is not none %}<i class="mk critic" style="left:{{ s.critic|pct }}" title="{{ rv.closest.name }}: {{ s.critic }}"></i>{% endif %}
+          {% if s.crowd is not none %}<i class="mk crowd" style="left:{{ s.crowd|pct }}" title="Crowd average: {{ '%.1f' % s.crowd }}"></i>{% endif %}
+          <i class="mk you" style="left:{{ s.you|pct }}" title="You: {{ s.you }}"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note">{% if rv.wobble %}With only {{ rv.scored }} ratings, your &rho; values wobble a lot (roughly &plusmn;{{ '%.1f' % rv.wobble }}). Rate 20 more and they firm up.{% endif %}{% if rv.crowd_rho is none %} No crowd marker means nobody else has rated that joke yet.{% endif %}</p>
+  </section>
+
+  <div class="grid2">
+    <section class="card panel">
+      <div class="head"><h2>Your average by author <span class="muted">all {{ rv.scored }} jokes</span></h2></div>
+      <div class="mono-bars bysrc">
+        {% for a in rv.by_author %}
+        <div class="row"><span>{{ a.label }}</span><div class="b" style="width:{{ ((a.avg - 1) / 4 * 100)|round(1) }}%"></div><span class="num">{{ '%.1f' % a.avg }}</span></div>
+        {% endfor %}
+      </div>
+      <p class="note">Bars start at 1 (groan) and end at 5 (dying). You rated {% for a in rv.by_author %}{{ a.n }}{% if not loop.last %}{% if loop.revindex == 2 %} and {% else %}, {% endif %}{% endif %}{% endfor %} jokes from these authors.</p>
+    </section>
+    <section class="card panel">
+      <div class="head"><h2>Badges</h2></div>
+      <div class="badges">
+        {% for b in rv.badges %}
+        <div class="badge"><div class="ico">{{ b.ico }}</div><div><b>{{ b.title }}</b><span>{{ b.text }}</span></div></div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="cta">
+    <a class="btn primary" href="/">Rate 20 more</a>
+    <button class="btn" disabled title="Later: shareable taste card">Share my taste card (later)</button>
+  </div>
+{% endif %}
+{% endblock %}
+{% block footer %}Sources are revealed only for jokes you have already rated. {% if demo %}DEMO DATABASE: these ratings are synthetic, made by a script for layout checks.{% else %}Every number here is computed from real ratings.{% endif %}{% endblock %}

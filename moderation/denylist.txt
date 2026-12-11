@@ -1,0 +1,18 @@
+# Intake denylist (concept section 4). One term per line, matched as a whole word,
+# case-insensitive. A match does NOT delete the joke: it is stored as 'held' and waits in
+# the lab review queue (/lab/review) for an admin to approve or remove it.
+#
+# Add here: slurs, and the names of private people the owners do not want joked about.
+# This starter list is deliberately short; extend it before inviting a wider group.
+nigger
+nigga
+faggot
+fag
+kike
+spic
+chink
+gook
+wetback
+tranny
+retard
+retarded

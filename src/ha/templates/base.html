@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Ha?{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/">Ha<span>?</span></a>
+    <div class="tagline">{% block tagline %}The blind joke test. Nobody knows who wrote it. Not even you.{% endblock %}</div>
+    <nav class="nav">
+      <a{% if page == 'rate' %} class="on"{% endif %} href="/">Rate</a>
+      <a{% if page == 'reveal' %} class="on"{% endif %} href="/reveal">Reveal</a>
+      <a{% if page == 'lab' %} class="on"{% endif %} href="/lab">Lab</a>
+    </nav>
+    <span class="mock-tag">{% if demo %}Demo &middot; synthetic ratings{% else %}Invite-only preview{% endif %}</span>
+  </div>
+</header>
+
+<main class="wrap">
+{% block main %}{% endblock %}
+</main>
+<footer class="wrap">{% block footer %}{% endblock %}</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

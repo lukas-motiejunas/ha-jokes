@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Ha? - the lab{% endblock %}
+{% block tagline %}The lab: where the robots get graded.{% endblock %}
+{% macro w(v) %}{{ ([[v or 0, 0]|max, 1]|min * 100)|round(1) }}%{% endmacro %}
+{% block main %}
+  <div class="lab-title">
+    <h1>The Lab</h1>
+    <span class="muted">Humans are the yardstick. Critics get graded against them.</span>
+  </div>
+
+  {% if gpu %}
+  <div class="gpu" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <div class="what">GPU busy: batch B-{{ '%03d' % gpu.batch_id }} generating</div>
+      <div class="meta">{{ gpu.engine|engine_label }} &middot; llama-server{% if gpu.pid %} (PID {{ gpu.pid }}){% endif %} &middot; {{ gpu.progress|num }} / {{ gpu.target|num }} jokes</div>
+    </div>
+    <div class="bar" aria-label="{{ (gpu.progress / gpu.target * 100)|round(0) if gpu.target else 0 }}% done"><i class="live" style="width:{{ w(gpu.progress / gpu.target if gpu.target else 0) }}"></i></div>
+    <form method="post" action="/lab/gpu/stop" class="inline-form"><button class="btn" title="Stops the batch and kills llama-server by its PID, which frees the VRAM">Stop batch</button></form>
+  </div>
+  {% else %}
+  <div class="gpu idle" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <div class="what">GPU free: no local batch running</div>
+      <div class="meta">llama-server is stopped, so the VRAM is yours. {% for g in gens if g.value.startswith('llama') %}{% if loop.first %}{% if g.ok %}Local models ready.{% else %}{{ g.why|capitalize }}.{% endif %}{% endif %}{% endfor %}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="tiles">
+    <div class="card tile"><div class="k">Jokes in pool</div><div class="v">{{ tiles.pool|num }}</div><div class="s">{% if tiles.last_batch %}+{{ tiles.last_batch.kept|num }} from B-{{ '%03d' % tiles.last_batch.id }}{% else %}no batches yet{% endif %}</div></div>
+    <div class="card tile"><div class="k">Human ratings</div><div class="v">{{ tiles.ratings|num }}</div><div class="s">{{ tiles.raters }} rater{{ '' if tiles.raters == 1 else 's' }} &middot; {{ tiles.today }} today</div></div>
+    <div class="card tile"><div class="k">Jokes graded (n&ge;{{ grade_min }})</div><div class="v">{{ tiles.graded|num }}</div><div class="s">held-out set: {{ tiles.holdout }} &middot; verified funny: {{ tiles.verified }}</div></div>
+    <div class="card tile"><div class="k">Claude spend, 7 days</div><div class="v">{{ cost.week.usd|usd }}</div><div class="s">API-equivalent &middot; {{ cost.week.calls }} call{{ '' if cost.week.calls == 1 else 's' }}</div></div>
+  </div>
+
+  <section class="card panel lb">
+    <div class="head">
+      <h2>Critic leaderboard <span class="muted">held-out set &middot; {{ n_holdout }} joke{{ '' if n_holdout == 1 else 's' }} &middot; n&ge;{{ grade_min }} each</span></h2>
+      <form method="post" action="/lab/critics/run" class="inline-form">
+        <input type="hidden" name="limit" value="25">
+        <button class="btn primary" style="padding:9px 14px;font-size:14px" title="Every critic version scores up to 25 jokes it hasn't scored yet (one stripped claude -p call per 25)">Run critics</button>
+      </form>
+    </div>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Critic</th><th>Spearman <span class="nt">&rho;</span><span class="hide-m"> vs humans</span></th><th class="num hide-m">MAE</th><th class="num wrapm" title="Of the human top 10%, the share this critic also put in its top 10%">Top-10% recall</th><th class="num hide-m" title="Mean signed error on Claude-written jokes minus the mean signed error on all other jokes">Self-pref.</th><th class="num hide-m">$ / 100 jokes</th></tr></thead>
+      <tbody>
+        <tr class="ceiling"><td></td><td class="nw">Human ceiling<br><span class="small">(split-half)</span></td>
+          <td class="bar"><div class="rhocell"><div class="rho"><div class="rtrack"></div>{% if ceiling is not none %}<div class="ceil" style="left:{{ w(ceiling) }}"></div>{% endif %}</div><span class="rv"><b>{% if ceiling is not none %}{{ '%.2f' % ceiling }}{% else %}&ndash;{% endif %}</b><span class="small">ceiling</span></span></div></td>
+          <td class="num hide-m">&ndash;</td><td class="num">&ndash;</td><td class="num hide-m">&ndash;</td><td class="num hide-m">&ndash;</td></tr>
+        {% for r in lb %}
+        <tr><td class="rank">{% if r.rho is not none %}{{ loop.index }}{% else %}&ndash;{% endif %}</td><td class="nw"><b>{{ r.name }}</b> v{{ r.version }}<br><span class="src">{{ r.model }}</span></td>
+          <td class="bar"{% if r.rho is not none and r.ci %} title="rho {{ '%.2f' % r.rho }}, 95% CI {{ '%.2f' % r.ci[0] }}-{{ '%.2f' % r.ci[1] }}"{% endif %}><div class="rhocell"><div class="rho"><div class="rtrack"></div>{% if r.ci %}<div class="ci" style="left:{{ w(r.ci[0]) }};width:{{ ([r.ci[1], 0]|max - [r.ci[0], 0]|max) * 100 }}%"></div>{% endif %}{% if r.rho is not none %}<div class="fill" style="width:{{ w(r.rho) }}"></div>{% endif %}{% if ceiling is not none %}<div class="ceil" style="left:{{ w(ceiling) }}"></div>{% endif %}</div>
+            <span class="rv">{% if r.rho is not none %}<b>{{ '%.2f' % r.rho }}</b><span class="small muted">{% if r.pct_ceiling is not none %}{{ (r.pct_ceiling * 100)|round(0)|int }}%{% if loop.first %} of ceiling{% endif %}{% else %}n={{ r.n }}{% endif %}</span>{% else %}<b>&ndash;</b><span class="small muted">{{ r.scored_total }} scored</span>{% endif %}</span></div></td>
+          <td class="num hide-m">{% if r.mae is not none %}{{ '%.2f' % r.mae }}{% else %}&ndash;{% endif %}</td>
+          <td class="num">{% if r.recall %}{{ r.recall[0] }} / {{ r.recall[1] }}{% else %}&ndash;{% endif %}</td>
+          <td class="num hide-m{% if r.self_pref is not none %}{{ ' pos' if r.self_pref > 0 else ' neg' }}{% endif %}">{{ r.self_pref|signed }}</td>
+          <td class="num hide-m">{{ r.usd_per_100|usd }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if n_holdout == 0 %}<p class="empty">No held-out joke has <b>{{ grade_min }} human ratings</b> yet, so no critic can be graded. That needs raters, not robots.</p>{% endif %}
+    <p class="note">Dark bar = Spearman &rho; on the held-out set; grey line = its 95% CI (bootstrap); red dashed line = human ceiling. Self-pref. = the critic's mean signed error on Claude-written jokes minus its error on everything else (red = it overrates Claude). Critics are tuned on the 70% train split only.</p>
+    {% for line in recent %}<p class="flash-line">{{ line }}</p>{% endfor %}
+  </section>
+
+  <div class="grid2">
+    <div>
+      <section class="card panel">
+        <div class="head">
+          <h2>Generator batches</h2>
+          <form method="post" action="/lab/batches/run" class="inline-form">
+            <select name="generator" aria-label="Generator">
+              {% for g in gens %}<option value="{{ g.value }}"{% if not g.ok %} disabled{% endif %}>{{ g.label }}{% if not g.ok %} (not installed){% endif %}</option>{% endfor %}
+            </select>
+            <input type="number" name="count" value="20" min="1" max="1000" aria-label="How many jokes">
+            <button class="btn"{% if gpu %} disabled title="The GPU is busy with B-{{ '%03d' % gpu.batch_id }}"{% endif %}>Run batch</button>
+          </form>
+        </div>
+        <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Batch</th><th>Generator</th><th class="num">Made</th><th class="num">Kept</th><th class="num hide-m">tok/s</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for b in batches %}
+            <tr><td><b>B-{{ '%03d' % b.id }}</b></td><td>{{ b.engine|engine_label }}</td><td class="num">{{ b.made|num }}</td><td class="num">{% if b.status == 'done' %}{{ b.kept|num }}{% else %}&ndash;{% endif %}</td><td class="num hide-m">{% if b.tok_per_s %}{{ b.tok_per_s|round(0)|int }}{% else %}&ndash;{% endif %}</td>
+              <td><span class="chip {{ {'running': 'run', 'done': 'ok', 'queued': 'q', 'failed': 'fail'}[b.status] }}"{% if b.error %} title="{{ b.error }}"{% endif %}>{{ b.status }}</span></td></tr>
+            {% else %}
+            <tr><td colspan="6" class="empty">No batches yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% set lastdone = batches|selectattr('status', 'equalto', 'done')|first %}
+        <p class="note">Kept = made minus duplicates, minus over-length, minus intake-filter holds and hard drops.{% if lastdone %} B-{{ '%03d' % lastdone.id }}: {{ lastdone.duplicates }} duplicate{{ '' if lastdone.duplicates == 1 else 's' }}, {{ lastdone.over_length }} over length, {{ lastdone.held }} held for review, {{ lastdone.dropped_hard }} hard-dropped.{% endif %}{% if review_n %} <a href="/lab/review">{{ review_n }} waiting in the review queue &rarr;</a>{% else %} <a href="/lab/review">Review queue</a> is empty.{% endif %}</p>
+      </section>
+    </div>
+    <div>
+      <section class="card panel">
+        <div class="head"><h2>Cost tracker <span class="muted">Claude CLI, API-equivalent $</span></h2></div>
+        <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Model</th><th class="num">Calls</th><th class="num hide-m">In + cache</th><th class="num">Out</th><th class="num">$</th></tr></thead>
+          <tbody>
+            {% for m in cost.rows %}
+            <tr><td>{{ m.model }}</td><td class="num">{{ m.calls|num }}</td><td class="num hide-m">{{ m.inp|tok }}</td><td class="num">{{ m.out|tok }}</td><td class="num">{{ m.usd|usd(4 if m.usd < 0.1 else 2) }}</td></tr>
+            {% else %}
+            <tr><td colspan="5" class="empty">No Claude calls yet.</td></tr>
+            {% endfor %}
+            {% if cost.rows %}<tr><td><b>Total</b></td><td class="num"><b>{{ cost.total.calls|num }}</b></td><td class="num hide-m"><b>{{ cost.total.inp|tok }}</b></td><td class="num"><b>{{ cost.total.out|tok }}</b></td><td class="num"><b>{{ cost.total.usd|usd(4 if cost.total.usd < 0.1 else 2) }}</b></td></tr>{% endif %}
+          </tbody>
+        </table>
+        </div>
+        <h3 class="small" style="margin:14px 0 4px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)">Last calls</h3>
+        <div class="tbl-wrap">
+        <table class="small">
+          <thead><tr><th class="hide-m">Time</th><th>Purpose</th><th class="num wrapm">in / cache-w / cache-r / out</th><th class="num">$</th></tr></thead>
+          <tbody>
+            {% for c in cost.last %}
+            <tr><td class="hide-m">{{ c.created_at[11:16] }}</td><td>{{ c.detail or c.purpose }}{% if c.is_error %} <span class="chip fail">error</span>{% endif %}</td><td class="num wrapm">{{ c.input_tokens|num }} / {{ c.cache_create_tokens|num }} / {{ c.cache_read_tokens|num }} / {{ c.output_tokens|num }}</td><td class="num">{{ c.total_cost_usd|usd(4) }}</td></tr>
+            {% else %}
+            <tr><td colspan="4" class="empty">Nothing yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        <p class="note">Each row keeps the CLI's raw JSON (<code>total_cost_usd</code>, <code>usage</code>, <code>modelUsage</code>, <code>session_id</code>). Calls run with the default Claude Code prompt stripped out; with it left in, each call carried about 39k extra tokens (measured 2026-12-11). Times are UTC.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="grid2 wide-left">
+    <div>
+      <section class="card panel">
+        <div class="head"><h2>Where humans and critics disagree most <span class="muted">{% if focus %}vs {{ focus.name }} v{{ focus.version }} &middot; train split{% else %}no critic yet{% endif %}</span></h2></div>
+        <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Joke</th><th class="hide-m">Source</th><th class="num">Humans</th><th class="num">Critic</th><th class="num">Gap</th></tr></thead>
+          <tbody>
+            {% for d in disagree %}
+            <tr><td class="joke-cell">{{ d.text }} <span class="src show-m">{{ d.label }}</span></td><td class="hide-m"><span class="src">{{ d.label }}</span></td><td class="num">{{ '%.1f' % d.mean }}{% if d.pm is not none %} &plusmn;{{ '%.1f' % d.pm }}{% endif %}<br><span class="small muted">n={{ d.n }}</span></td><td class="num">{{ d.critic }}</td><td class="num gap {{ 'pos' if d.gap > 0 else 'neg' }}">{{ d.gap|signed(1) }}</td></tr>
+            {% else %}
+            <tr><td colspan="5" class="empty">No train-split joke has {{ grade_min }} human ratings and a critic score yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        <p class="note">Gap = critic score minus human mean. Teal = critic too harsh: this is where gems get thrown away. Red = critic too generous. Train split only: held-out jokes are never shown one by one. Lab users see the source; raters never do.</p>
+      </section>
+    </div>
+    <div>
+      <section class="card panel">
+        <div class="head"><h2>Monoculture watch <span class="muted">topic share, top {{ mono.top_n or 50 }} by critic</span></h2></div>
+        {% if mono.rows %}
+        <div class="mono-bars">
+          {% for r in mono.rows %}
+          <div class="row"><span>{{ r.topic }}</span><div class="b{% if r.hot %} hot{% endif %}" style="width:{{ (r.share * 200)|round(1) if r.share < 0.5 else 100 }}%"></div><span class="num">{{ (r.share * 100)|round(0)|int }}%</span></div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">No topic tags yet. Critics tag each joke's topic when they score it.</p>
+        {% endif %}
+        {% set hot = mono.rows|selectattr('hot')|list %}
+        <p class="note">Red = a topic whose share in the critic's top {{ mono.top_n or 50 }} is more than 2&times; its share in the whole pool{% if hot %} ({{ hot[0].topic }}: {{ (hot[0].share * 100)|round(0)|int }}% vs {{ (hot[0].pool * 100)|round(0)|int }}%){% endif %}. The video's finalists drifted the same way.</p>
+      </section>
+    </div>
+  </div>
+{% endblock %}
+{% block footer %}{% if demo %}DEMO DATABASE: the ratings here are synthetic, made by a script for layout checks; jokes and critic scores are real.{% else %}Every number here is computed from this database. Dollar figures are API-equivalent at list price, from the Claude CLI's own JSON.{% endif %}{% endblock %}

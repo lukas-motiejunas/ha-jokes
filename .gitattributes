@@ -1,0 +1,4 @@
+# LF everywhere: checksums (migrations, critic versions) must not depend on the checkout.
+* text=auto eol=lf
+*.png binary
+*.ps1 text eol=crlf

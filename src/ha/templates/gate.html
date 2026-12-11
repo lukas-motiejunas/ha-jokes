@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Ha? - invite only{% endblock %}
+{% block main %}
+<section class="gate">
+  <div class="stage">
+    {% if code %}
+    <div class="eyebrow">You're invited</div>
+    <p class="joke">Twenty jokes. You rate them blind. Then we tell you who wrote them, and who you laugh like.</p>
+    <form method="post" action="/join/{{ code }}" class="actions">
+      <button class="btn primary" type="submit">I'm in</button>
+      <span class="muted">Content note: jokes may be edgy. Report anything over the line; it disappears for you at once.</span>
+    </form>
+    {% elif bad_code %}
+    <div class="eyebrow">Hmm</div>
+    <p class="joke">That invite link doesn't work. Either it was revoked, or someone is doing a bit.</p>
+    {% else %}
+    <div class="eyebrow">Invite only</div>
+    <p class="joke">This joke test is invite-only for now. Ask whoever runs it for a link.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block footer %}Invite-only preview. Raters are anonymous: a random id in a cookie, no account.{% endblock %}

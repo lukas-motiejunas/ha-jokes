@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Ha? - review queue{% endblock %}
+{% block tagline %}The lab: where the robots get graded.{% endblock %}
+{% block main %}
+  <div class="lab-title">
+    <h1>Review queue</h1>
+    <span class="muted">Held at intake (denylist), hidden by reports, or reported. Nothing here is shown to raters until approved.</span>
+  </div>
+  <section class="card panel review">
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Joke</th><th>Source</th><th>Status</th><th>Reports</th><th></th></tr></thead>
+      <tbody>
+        {% for j in queue %}
+        <tr><td class="joke-cell">{{ j.text }}</td><td><span class="src">{{ j.label }}</span></td><td><span class="chip {{ 'run' if j.status == 'held' else ('fail' if j.status == 'hidden' else 'ok') }}">{{ j.status }}</span></td>
+          <td class="small">{% if j.n_reports %}{{ j.n_reports }}: {% for r in (j.reasons or '').split(', ') %}{{ reasons.get(r, r) }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}&ndash;{% endif %}</td>
+          <td class="nw"><form method="post" action="/lab/review/{{ j.id }}/approve"><button class="btn">Approve</button></form>
+              <form method="post" action="/lab/review/{{ j.id }}/remove"><button class="btn primary">Remove</button></form></td></tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">Nothing to review. Suspiciously wholesome.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Approve = back in the pool and reports closed. Remove = never shown again (the row stays, so counts stay honest). <a href="/lab">&larr; Back to the lab</a></p>
+  </section>
+{% endblock %}
+{% block footer %}Moderation is sized for invited friends. Not safe to open publicly (concept, section 4).{% endblock %}

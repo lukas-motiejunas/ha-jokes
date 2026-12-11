@@ -1,0 +1,350 @@
+{
+  "collected_on": "2026-12-11",
+  "method": "Jokes were taken only from Project Gutenberg plain-text files (fetched with curl from gutenberg.org/cache/epub) by authors or compilers who all died before 1955 (death years checked against the Gutenberg author records): Mark Twain (the 'Pudd'nhead Wilson's Calendar' and 'New Calendar' chapter-head maxims), Ambrose Bierce (The Devil's Dictionary, Fantastic Fables), Jerome K. Jerome, Mark Lemon's 1865 Jest Book and the 1865 American edition of Joe Miller's Jests. Candidates were pre-filtered by script to short entries and then read by hand; preference went to self-contained setup/punchline jokes and one-line definitions that a modern adult gets without footnotes, spread across doctors, lawyers, marriage, money, work, writers, animals and wordplay. Excluded: anything with ethnic, national, racial or religious stereotyping (old jest books are full of Irish/Scots/Jewish/French jokes, and The Devil's Dictionary has racist and anti-Muslim entries, all skipped), slurs, jokes at the expense of disability or mental illness, sexual material, dialect spelling, archaic puns or topical political references, and long anecdotes over 380 characters. Joke text is verbatim from the file with whitespace/hard-wrap normalised; the only alterations are (a) removal of Gutenberg's _underscore_ italic markers, (b) dropping the trailing '--Pudd'nhead Wilson's Calendar.' attribution from Twain maxims and the entry numbers / headings that precede jest-book entries, (c) for two Bierce fables and the Lemon beggar jest, joining consecutive dialogue paragraphs, and (d) the Jerome 'I like work' passage begins mid-paragraph. Period typography (small-capital first words like 'A RICH man', '--' for dashes) is kept as in the source. Every joke was machine-checked as an exact substring of its downloaded source text before writing.",
+  "sources": [
+    {
+      "id": "pg-102",
+      "title": "The Tragedy of Pudd'nhead Wilson",
+      "author": "Mark Twain",
+      "author_died": 1910,
+      "published": 1894,
+      "url": "https://www.gutenberg.org/ebooks/102",
+      "licence": "Public domain (Project Gutenberg; author died before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-2895",
+      "title": "Following the Equator: A Journey Around the World",
+      "author": "Mark Twain",
+      "author_died": 1910,
+      "published": 1897,
+      "url": "https://www.gutenberg.org/ebooks/2895",
+      "licence": "Public domain (Project Gutenberg; author died before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-972",
+      "title": "The Devil's Dictionary",
+      "author": "Ambrose Bierce",
+      "author_died": 1914,
+      "published": 1911,
+      "url": "https://www.gutenberg.org/ebooks/972",
+      "licence": "Public domain (Project Gutenberg; Bierce disappeared in Mexico c. 1914 (Gutenberg lists 1842-1914?), well before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-374",
+      "title": "Fantastic Fables",
+      "author": "Ambrose Bierce",
+      "author_died": 1914,
+      "published": 1899,
+      "url": "https://www.gutenberg.org/ebooks/374",
+      "licence": "Public domain (Project Gutenberg; Bierce disappeared in Mexico c. 1914 (Gutenberg lists 1842-1914?), well before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-20352",
+      "title": "The Jest Book: The Choicest Anecdotes and Sayings",
+      "author": "Mark Lemon (selector and arranger)",
+      "author_died": 1870,
+      "published": 1865,
+      "url": "https://www.gutenberg.org/ebooks/20352",
+      "licence": "Public domain (Project Gutenberg; compiler Mark Lemon d. 1870, before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-43326",
+      "title": "Joe Miller's Jests, with Copious Additions",
+      "author": "John Mottley (compiler); Frank Bellew (editor)",
+      "author_died": 1888,
+      "published": 1865,
+      "url": "https://www.gutenberg.org/ebooks/43326",
+      "licence": "Public domain (Project Gutenberg; compiler Mottley d. 1750, editor Bellew d. 1888, both before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-308",
+      "title": "Three Men in a Boat (To Say Nothing of the Dog)",
+      "author": "Jerome K. Jerome",
+      "author_died": 1927,
+      "published": 1889,
+      "url": "https://www.gutenberg.org/ebooks/308",
+      "licence": "Public domain (Project Gutenberg; author died before 1955, so also public domain under life+70 in the EU)"
+    },
+    {
+      "id": "pg-849",
+      "title": "The Idle Thoughts of an Idle Fellow",
+      "author": "Jerome K. Jerome",
+      "author_died": 1927,
+      "published": 1886,
+      "url": "https://www.gutenberg.org/ebooks/849",
+      "licence": "Public domain (Project Gutenberg; author died before 1955, so also public domain under life+70 in the EU)"
+    }
+  ],
+  "jokes": [
+    {
+      "text": "Let us endeavor so to live that when we come to die even the undertaker will be sorry.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER VI. — entry beginning \"Let us endeavor so to live\""
+    },
+    {
+      "text": "One of the most striking differences between a cat and a lie is that a cat has only nine lives.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER VII. — entry beginning \"One of the most striking differences\""
+    },
+    {
+      "text": "The holy passion of Friendship is of so sweet and steady and loyal and enduring a nature that it will last through a whole lifetime, if not asked to lend money.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER VIII. — entry beginning \"The holy passion of Friendship is\""
+    },
+    {
+      "text": "When angry, count four; when very angry, swear.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER X. — entry beginning \"When angry, count four; when very\""
+    },
+    {
+      "text": "October. This is one of the peculiarly dangerous months to speculate in stocks in. The others are July, January, September, April, November, May, March, June, December, August, and February.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER XIII. — entry beginning \"October. This is one of the\""
+    },
+    {
+      "text": "If you pick up a starving dog and make him prosperous, he will not bite you. This is the principal difference between a dog and a man.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER XVI. — entry beginning \"If you pick up a starving\""
+    },
+    {
+      "text": "April 1. This is the day upon which we are reminded of what we are on the other three hundred and sixty-four.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER XXI. — entry beginning \"April 1. This is the day\""
+    },
+    {
+      "text": "There are three infallible ways of pleasing an author, and the three form a rising scale of compliment: 1, to tell him you have read one of his books; 2, to tell him you have read all of his books; 3, to ask him to let you read the manuscript of his forthcoming book. No. 1 admits you to his respect; No. 2 admits you to his admiration; No. 3 carries you clear into his heart.",
+      "source_id": "pg-102",
+      "locator": "CHAPTER XI. — entry beginning \"There are three infallible ways of\""
+    },
+    {
+      "text": "Noise proves nothing. Often a hen who has merely laid an egg cackles as if she had laid an asteroid.",
+      "source_id": "pg-2895",
+      "locator": "CHAPTER V. — entry beginning \"Noise proves nothing. Often a hen\""
+    },
+    {
+      "text": "“Classic.” A book which people praise and don't read.",
+      "source_id": "pg-2895",
+      "locator": "CHAPTER XXV. — entry beginning \"“Classic.” A book which people praise\""
+    },
+    {
+      "text": "Man is the Only Animal that Blushes. Or needs to.",
+      "source_id": "pg-2895",
+      "locator": "CHAPTER XXVI. — entry beginning \"Man is the Only Animal that\""
+    },
+    {
+      "text": "Simple rules for saving money: To save half, when you are fired by an eager impulse to contribute to a charity, wait, and count forty. To save three-quarters, count sixty. To save it all, count sixty-five.",
+      "source_id": "pg-2895",
+      "locator": "CHAPTER XLVII. — entry beginning \"Simple rules for saving money: To\""
+    },
+    {
+      "text": "There are two times in a man's life when he should not speculate: when he can't afford it, and when he can.",
+      "source_id": "pg-2895",
+      "locator": "CHAPTER LVI. — entry beginning \"There are two times in a\""
+    },
+    {
+      "text": "To succeed in the other trades, capacity must be shown; in the law, concealment of it will do.",
+      "source_id": "pg-2895",
+      "locator": "CHAPTER XXXVII. — entry beginning \"To succeed in the other trades,\""
+    },
+    {
+      "text": "BORE, n. A person who talks when you wish him to listen.",
+      "source_id": "pg-972",
+      "locator": "Entry: BORE"
+    },
+    {
+      "text": "CLARIONET, n. An instrument of torture operated by a person with cotton in his ears. There are two instruments that are worse than a clarionet--two clarionets.",
+      "source_id": "pg-972",
+      "locator": "Entry: CLARIONET"
+    },
+    {
+      "text": "DENTIST, n. A prestidigitator who, putting metal into your mouth, pulls coins out of your pocket.",
+      "source_id": "pg-972",
+      "locator": "Entry: DENTIST"
+    },
+    {
+      "text": "EGOTIST, n. A person of low taste, more interested in himself than in me.",
+      "source_id": "pg-972",
+      "locator": "Entry: EGOTIST"
+    },
+    {
+      "text": "ARCHITECT, n. One who drafts a plan of your house, and plans a draft of your money.",
+      "source_id": "pg-972",
+      "locator": "Entry: ARCHITECT"
+    },
+    {
+      "text": "LITIGATION, n. A machine which you go into as a pig and come out of as a sausage.",
+      "source_id": "pg-972",
+      "locator": "Entry: LITIGATION"
+    },
+    {
+      "text": "PHYSICIAN, n. One upon whom we set our hopes when ill and our dogs when well.",
+      "source_id": "pg-972",
+      "locator": "Entry: PHYSICIAN"
+    },
+    {
+      "text": "ABSURDITY, n. A statement or belief manifestly inconsistent with one's own opinion.",
+      "source_id": "pg-972",
+      "locator": "Entry: ABSURDITY"
+    },
+    {
+      "text": "TELEPHONE, n. An invention of the devil which abrogates some of the advantages of making a disagreeable person keep his distance.",
+      "source_id": "pg-972",
+      "locator": "Entry: TELEPHONE"
+    },
+    {
+      "text": "BRIDE, n. A woman with a fine prospect of happiness behind her.",
+      "source_id": "pg-972",
+      "locator": "Entry: BRIDE"
+    },
+    {
+      "text": "A Fox, seeing some sour grapes hanging within an inch of his nose, and being unwilling to admit that there was anything he would not eat, solemnly declared that they were out of his reach.",
+      "source_id": "pg-374",
+      "locator": "Fable: The Fox and the Grapes"
+    },
+    {
+      "text": "Two Dogs who had been fighting for a bone, without advantage to either, referred their dispute to a Sheep. The Sheep patiently heard their statements, then flung the bone into a pond. \"Why did you do that?\" said the Dogs. \"Because,\" replied the Sheep, \"I am a vegetarian.\"",
+      "source_id": "pg-374",
+      "locator": "Fable: The Disinterested Arbiter"
+    },
+    {
+      "text": "A Dog that had seen a Physician attending the burial of a wealthy patient, said: \"When do you expect to dig it up?\" \"Why should I dig it up?\" the Physician asked. \"When I bury a bone,\" said the Dog, \"it is with an intention to uncover it later and pick it.\" \"The bones that I bury,\" said the Physician, \"are those that I can no longer pick.\"",
+      "source_id": "pg-374",
+      "locator": "Fable: The Dog and the Physician"
+    },
+    {
+      "text": "The Sun and the North Wind disputed which was the more powerful, and agreed that he should be declared victor who could the sooner strip a traveller of his clothes. So they waited until a traveller came by. But the traveller had been indiscreet enough to stay over night at a summer hotel, and had no clothes.",
+      "source_id": "pg-374",
+      "locator": "Fable: The North Wind and the Sun"
+    },
+    {
+      "text": "A RICH man sent to call a physician for a slight disorder. The physician felt his pulse, and said, \"Do you eat well?\"--\"Yes,\" said the patient. \"Do you sleep well?\"--\"I do.\"--\"Then,\" said the physician, \"I shall give you something to take away all that!\"",
+      "source_id": "pg-20352",
+      "locator": "XXXIII.--A NOVEL COMPLAINT. — entry beginning \"A RICH man sent to call\""
+    },
+    {
+      "text": "A MAN meeting his friend, said, \"I spoke to you last night in a dream.\"--\"Pardon me,\" replied the other, \"I did not hear you.\"",
+      "source_id": "pg-20352",
+      "locator": "LXXIII.--SOUND SLEEPER. — entry beginning \"A MAN meeting his friend, said,\""
+    },
+    {
+      "text": "A PRISONER being called on to plead to an indictment for larceny, was told by the clerk to hold up his right hand. The man immediately held up his left hand. \"Hold up your right hand,\" said the clerk. \"Please your honor,\" said the culprit, still keeping up his left hand, \"I am left-handed.\"",
+      "source_id": "pg-20352",
+      "locator": "XCI.--NOT RIGHT. — entry beginning \"A PRISONER being called on to\""
+    },
+    {
+      "text": "A BROWBEATING counsel asked a witness how far he had been from a certain place. \"Just four yards, two feet, and six inches,\" was the reply. \"How came you to be so exact, my friend?\"--\"Because I expected some fool or other would ask me, and so I measured it.\"",
+      "source_id": "pg-20352",
+      "locator": "CCI.--MEASURING HIS DISTANCE. — entry beginning \"A BROWBEATING counsel asked a witness\""
+    },
+    {
+      "text": "AN editor at a dinner-table being asked if he would take some pudding, replied, in a fit of abstraction, \"Owing to a crowd of other matter, we are unable to find room for it.\"",
+      "source_id": "pg-20352",
+      "locator": "CCVII.--PROFESSIONAL. — entry beginning \"AN editor at a dinner-table being\""
+    },
+    {
+      "text": "\"DID any of you ever see an elephant's skin?\" asked the master of an infant school in a fast neighborhood.--\"I have!\" shouted a six-year-old at the foot of the class. \"Where?\" inquired old spectacles, amused by his earnestness. \"On the elephant!\" was the reply.",
+      "source_id": "pg-20352",
+      "locator": "CCXXXIV.--QUITE NATURAL. — entry beginning \"\"DID any of you ever see\""
+    },
+    {
+      "text": "A LITTLE boy having been much praised for his quickness of reply, a gentleman present observed, that when children were keen in their youth, they were generally stupid and dull when they were advanced in years, and vice versa. \"What a very sensible boy, sir, must you have been!\" returned the child.",
+      "source_id": "pg-20352",
+      "locator": "CCLXXXVIII.--BRIGHT AND SHARP. — entry beginning \"A LITTLE boy having been much\""
+    },
+    {
+      "text": "A GENTLEMAN having his hair cut, was asked by the garrulous operator \"how he would have it done?\"--\"If possible,\" replied the gentleman, \"in silence.\"",
+      "source_id": "pg-20352",
+      "locator": "DLXXIII.--THE CUT DIRECT. — entry beginning \"A GENTLEMAN having his hair cut,\""
+    },
+    {
+      "text": "A MASTER of a ship called out, \"Who is below?\" A boy answered, \"Will, sir.\"--\"What are you doing?\"--\"Nothing, sir.\"--\"Is Tom there?\"--\"Yes,\" said Tom. \"What are you doing?\"--\"Helping Will, sir.\"",
+      "source_id": "pg-20352",
+      "locator": "DLXXIV.--BUSY BODIES. — entry beginning \"A MASTER of a ship called\""
+    },
+    {
+      "text": "A REGULAR physician being sent for by a quack, expressed his surprise at being called in on an occasion apparently trifling. \"Not so trifling, neither,\" replied the quack; \"for, to tell you the truth, I have, by mistake, taken some of my OWN PILLS.\"",
+      "source_id": "pg-20352",
+      "locator": "DXCIX.--VERY SERIOUS. — entry beginning \"A REGULAR physician being sent for\""
+    },
+    {
+      "text": "A GOOD instance of absence of mind was an editor quoting from a rival paper one of his own articles, and heading it, \"Wretched Attempt at Wit.\"",
+      "source_id": "pg-20352",
+      "locator": "DCXIV.--THE TRUTH AT LAST. — entry beginning \"A GOOD instance of absence of\""
+    },
+    {
+      "text": "A MAN was boasting before a companion of his very strong sight. \"I can discern from here a mouse on the top of that very high tower.\"--\"I don't see it,\" answered, his comrade; \"but I hear it running.\"",
+      "source_id": "pg-20352",
+      "locator": "DCCXXIX.--EXAGGERATION. — entry beginning \"A MAN was boasting before a\""
+    },
+    {
+      "text": "AT a shop-window in the Strand there appeared the following notice: \"Wanted, two apprentices, who will be treated as one of the family.\"",
+      "source_id": "pg-20352",
+      "locator": "DCCXXXII.--SHORT COMMONS. — entry beginning \"AT a shop-window in the Strand\""
+    },
+    {
+      "text": "\"YOU had better ask for manners than money,\" said a finely-dressed gentleman to a beggar who asked for alms. \"I asked for what I thought you had the most of,\" was the cutting reply.",
+      "source_id": "pg-20352",
+      "locator": "DCCXXXVII.--RATHER SAUCY. — entry beginning \"\"YOU had better ask for manners\""
+    },
+    {
+      "text": "\"I NEVER was ruined but twice,\" said a wit; \"once when I lost a lawsuit, and once when I gained one.\"",
+      "source_id": "pg-20352",
+      "locator": "CCCLXII.--TWICE RUINED. — entry beginning \"\"I NEVER was ruined but twice,\"\""
+    },
+    {
+      "text": "A WIDOWER, having taken another wife, was, nevertheless, always paying some panegyric to the memory of his late spouse, in the presence of his present one; who one day added, with great feeling, \"Believe me, my dear, nobody regrets her loss more than I do.\"",
+      "source_id": "pg-20352",
+      "locator": "CCCLXXXII.--MARRIAGE. — entry beginning \"A WIDOWER, having taken another wife,\""
+    },
+    {
+      "text": "A lawyer and a physician having a dispute about precedence, referred it to Diogenes, who gave it in favour of the lawyer, in these terms: Let the thief go before, and the executioner follow.",
+      "source_id": "pg-43326",
+      "locator": "No. 313"
+    },
+    {
+      "text": "An author, who had given a comedy into the hands of a manager for his perusal, called on him for his opinion of the piece. Whilst the poor author in trembling anxiety expected the fate of his performance, the manager returned the play with a grave face, saying, Sir, depend upon it this is a thing not to be laughed at.",
+      "source_id": "pg-43326",
+      "locator": "No. 581"
+    },
+    {
+      "text": "A farmer in the neighbourhood of Doncaster, was thus accosted by his landlord: John, I am going to raise your rent. John replied, Sir, I am very much obliged to you, for I cannot raise it myself.",
+      "source_id": "pg-43326",
+      "locator": "No. 597"
+    },
+    {
+      "text": "A dancer said to another person, You cannot stand so long upon one leg as I can. True, answered the other, but a goose can.",
+      "source_id": "pg-43326",
+      "locator": "No. 561"
+    },
+    {
+      "text": "A busy impertinent, entertaining Aristotle the philosopher one day with a tedious discourse, and observing that he did not much regard him, made an apology, That he was afraid he had interrupted him. No, really, replied the philosopher, you have not interrupted me at all, for I have not minded one word you said.",
+      "source_id": "pg-43326",
+      "locator": "No. 311"
+    },
+    {
+      "text": "A traveller coming into an inn once, on a very cold night, stood so near the fire that he burned his boots. An arch rogue that sat in the chimney corner, called out to him, Sir, you’ll burn your spurs presently. My boots you mean, I suppose? No, sir, said he, they are burned already.",
+      "source_id": "pg-43326",
+      "locator": "No. 150"
+    },
+    {
+      "text": "“I will not take up your time, dear boy, with telling you what is the matter with me. Life is brief, and you might pass away before I had finished. But I will tell you what is not the matter with me. I have not got housemaid’s knee. Why I have not got housemaid’s knee, I cannot tell you; but the fact remains that I have not got it. Everything else, however, I have got.”",
+      "source_id": "pg-308",
+      "locator": "CHAPTER I. — entry beginning \"“I will not take up your\""
+    },
+    {
+      "text": "It is not that I object to the work, mind you; I like work: it fascinates me. I can sit and look at it for hours. I love to keep it by me: the idea of getting rid of it nearly breaks my heart.",
+      "source_id": "pg-308",
+      "locator": "CHAPTER XV. — entry beginning \"It is not that I object\""
+    },
+    {
+      "text": "Harris said that the danger about desert islands, as far as he had heard, was that they were so damp: but George said no, not if properly drained.",
+      "source_id": "pg-308",
+      "locator": "CHAPTER X. — entry beginning \"Harris said that the danger about\""
+    },
+    {
+      "text": "It is impossible to enjoy idling thoroughly unless one has plenty of work to do. There is no fun in doing nothing when you have nothing to do. Wasting time is merely an occupation then, and a most exhausting one. Idleness, like kisses, to be sweet must be stolen.",
+      "source_id": "pg-849",
+      "locator": "ON BEING IDLE. — entry beginning \"It is impossible to enjoy idling\""
+    }
+  ]
+}

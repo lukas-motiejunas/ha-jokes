@@ -1,0 +1,173 @@
+"""`uv run ha <command>`: every lab action is scriptable (concept section 5.1).
+
+  ha init                      create/migrate the database, register critics, load the seed jokes
+  ha serve                     run the site on http://127.0.0.1:8772
+  ha invite LABEL              make an invite link for a group of raters
+  ha gen ENGINE --count N      run a generator batch (claude:sonnet, claude:haiku,
+                               llama:qwen-abliterated, llama:qwen-stock)
+  ha critic [--slug S] [--limit N]   run critic versions on unscored jokes (real Claude calls)
+  ha demo OUT.sqlite3          copy the database and add SYNTHETIC raters, for layout checks only
+  ha stats                     a short text summary
+"""
+
+from __future__ import annotations
+
+import argparse
+import random
+import shutil
+import sqlite3
+import sys
+
+from . import analysis, config, critics, db, generators, pool, rating, seed
+
+
+def _conn() -> sqlite3.Connection:
+    conn = db.connect()
+    db.migrate(conn)
+    critics.sync_versions(conn)
+    conn.commit()
+    return conn
+
+
+def cmd_init(args) -> int:
+    conn = _conn()
+    have = conn.execute("SELECT COUNT(*) FROM batches WHERE engine = 'seed:gutenberg'").fetchone()[0]
+    if have:
+        print("Seed jokes already loaded.")
+    else:
+        rep = seed.load_human_seed(conn)
+        conn.commit()
+        print(f"Seed jokes: {rep.made} read, {rep.kept} active, {rep.duplicates} duplicates, "
+              f"{rep.over_length} over length, {rep.held} held, {rep.dropped_hard} hard-dropped.")
+    print(f"Database: {config.db_path()}")
+    return 0
+
+
+def cmd_serve(args) -> int:
+    import uvicorn
+    _conn().close()
+    uvicorn.run("ha.web:app", host=config.HOST, port=args.port, log_level="info")
+    return 0
+
+
+def cmd_invite(args) -> int:
+    conn = _conn()
+    code = rating.create_invite(conn, args.label)
+    conn.commit()
+    print(f"http://{config.HOST}:{config.PORT}/join/{code}")
+    return 0
+
+
+def _engine(conn, name: str):
+    from .engines.claude_engine import ClaudeEngine
+    from .engines.llama_engine import LlamaServerEngine
+    kind, _, model = name.partition(":")
+    if kind == "claude":
+        return ClaudeEngine(conn, model=model or "sonnet")
+    if kind == "llama":
+        return LlamaServerEngine(model)
+    raise SystemExit(f"unknown engine {name!r}")
+
+
+def cmd_gen(args) -> int:
+    conn = _conn()
+    eng = _engine(conn, args.engine)
+    ok, why = eng.available()
+    if not ok:
+        print(f"Not available: {why}", file=sys.stderr)
+        return 2
+    bid = generators.run_batch(conn, eng, args.count)
+    b = conn.execute("SELECT * FROM batches WHERE id = ?", (bid,)).fetchone()
+    cost = conn.execute("SELECT COALESCE(SUM(total_cost_usd),0) FROM llm_calls WHERE batch_id = ?", (bid,)).fetchone()[0]
+    print(f"B-{bid:03d} {b['engine']}: made {b['made']}, kept {b['kept']}, duplicates {b['duplicates']}, "
+          f"over length {b['over_length']}, held {b['held']}, hard-dropped {b['dropped_hard']}; "
+          f"API-equivalent ${cost:.4f}")
+    return 0
+
+
+def cmd_critic(args) -> int:
+    from .claude_client import ClaudeClient
+    conn = _conn()
+    rows = analysis.critic_versions(conn)
+    if args.slug:
+        rows = [r for r in rows if r["slug"] == args.slug]
+    client = ClaudeClient(conn)
+    for r in rows:
+        res = critics.run_critic(conn, client, r["id"], limit=args.limit)
+        print(f"{r['name']} v{r['version']} ({r['model']}): scored {res.scored}, flagged {res.flagged}, "
+              f"API-equivalent ${res.cost_usd:.4f}")
+    return 0
+
+
+def cmd_demo(args) -> int:
+    """Copy the database and add synthetic raters. NEVER run against the real file."""
+    src = config.db_path()
+    if str(args.out) == str(src):
+        raise SystemExit("refusing: the demo copy must be a different file")
+    with db.session() as c:
+        c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    shutil.copyfile(src, args.out)
+    conn = db.connect(args.out)
+    db.set_meta(conn, "demo", "1")
+    rng = random.Random(42)
+    code = rating.create_invite(conn, "demo-synthetic", "demo-synthetic")
+    jokes = [r["id"] for r in conn.execute("SELECT id FROM jokes WHERE status = 'active'")]
+    # Latent funniness per joke, loosely tied to the critics' mean so the demo layout has
+    # some agreement to draw. Synthetic: these numbers prove nothing about real taste.
+    crit = {r[0]: r[1] for r in conn.execute("SELECT joke_id, AVG(score) FROM critic_scores GROUP BY joke_id")}
+    latent = {j: 0.5 * crit.get(j, 3.0) + 0.5 * rng.uniform(1.5, 4.5) for j in jokes}
+    for _ in range(args.raters):
+        rid = rating.join(conn, code)
+        bias = rng.gauss(0, 0.4)
+        for j in rng.sample(jokes, k=min(len(jokes), args.per_rater)):
+            s = max(1, min(5, round(latent[j] + bias + rng.gauss(0, 0.9))))
+            conn.execute("INSERT INTO ratings(rater_id, joke_id, outcome, score) VALUES (?, ?, 'score', ?)", (rid, j, s))
+    conn.commit()
+    print(f"Demo database written: {args.out} ({args.raters} synthetic raters x {args.per_rater} ratings)")
+    return 0
+
+
+def cmd_stats(args) -> int:
+    conn = _conn()
+    stats = analysis.joke_stats(conn)
+    t = analysis.tiles(conn, stats)
+    cost = analysis.cost_summary(conn)
+    print(f"pool {t['pool']} active jokes; {t['ratings']} ratings from {t['raters']} raters; "
+          f"graded {t['graded']} (held-out {t['holdout']}), verified funny {t['verified']}; "
+          f"Claude API-equivalent total ${cost['total']['usd']:.4f} over {cost['total']['calls']} calls")
+    rows, ceiling, n = analysis.leaderboard(conn, stats)
+    for r in rows:
+        print(f"  {r.name} v{r.version}: rho={r.rho} n={r.n} scored={r.scored_total}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="ha", description="Ha? - the blind joke test")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("init").set_defaults(fn=cmd_init)
+    s = sub.add_parser("serve")
+    s.add_argument("--port", type=int, default=config.PORT)
+    s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("invite")
+    s.add_argument("label")
+    s.set_defaults(fn=cmd_invite)
+    s = sub.add_parser("gen")
+    s.add_argument("engine")
+    s.add_argument("--count", type=int, default=20)
+    s.set_defaults(fn=cmd_gen)
+    s = sub.add_parser("critic")
+    s.add_argument("--slug")
+    s.add_argument("--limit", type=int, default=critics.BATCH_SIZE)
+    s.set_defaults(fn=cmd_critic)
+    s = sub.add_parser("demo")
+    s.add_argument("out")
+    s.add_argument("--raters", type=int, default=12)
+    s.add_argument("--per-rater", type=int, default=40)
+    s.set_defaults(fn=cmd_demo)
+    sub.add_parser("stats").set_defaults(fn=cmd_stats)
+    args = p.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
