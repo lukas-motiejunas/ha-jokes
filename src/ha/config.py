@@ -49,6 +49,14 @@ KNOWN_CLAUDE_MIN_CONFIDENCE = 0.7  # Claude "known" holds a joke only at this co
 KNOWN_CLAUDE_MODEL = "haiku"
 KNOWN_CLAUDE_MAX_PER_CALL = 100  # one call per batch, up to this many jokes per call
 
+# --- friends submit their own jokes (/submit/<code>, src/ha/submit.py) -------------------
+# NOT from the concept: the owner asked for friends' jokes on 2026-12-11, because the
+# public-domain controls give the author away. Both numbers are ASSUMED by the builder.
+# The window is in memory only (a restart forgets it) and keyed by the invite code alone.
+SUBMIT_MAX_PER_WINDOW = 10  # submissions per invite ...
+SUBMIT_WINDOW_S = 3600  # ... per rolling hour
+INVITE_LABEL_MAX = 80  # characters in an invite's label ("who it's for")
+
 # --- GPU (concept section 5.4) ---------------------------------------------------------
 GPU_MIN_FREE_MIB = 9 * 1024
 

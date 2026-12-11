@@ -131,6 +131,56 @@
     </div>
   </div>
 
+  <section class="card panel friends" id="friends">
+    <div class="head">
+      <h2>Friends' jokes <span class="muted">invites &middot; submissions &middot; the pool by source</span></h2>
+      <form method="post" action="/lab/invites" class="inline-form">
+        <input type="text" name="label" required maxlength="80" placeholder="who it's for" aria-label="Who the invite is for">
+        <button class="btn" title="One link: they can rate AND submit their own jokes">New invite</button>
+      </form>
+    </div>
+    <div class="grid2 wide-left">
+      <div>
+        <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Invite</th><th class="num hide-m">Raters</th><th class="num" title="Originals that went into the pool">In pool</th><th class="num" title="Originals held at intake (known joke or denylist)">Held</th><th class="num hide-m">Classics</th><th class="num hide-m" title="Hard-blocked or duplicates: no text kept">Not saved</th></tr></thead>
+          <tbody>
+            {% for i in invites %}
+            <tr><td class="invite"><b>{{ i.label }}</b>{% if i.revoked %} <span class="chip q">revoked</span>{% else %}
+                <code class="invite-link">{{ base_url }}/join/{{ i.code }}</code>
+                <form method="post" action="/lab/invites/{{ i.code }}/revoke" class="inline-form"><button class="btn small-btn" title="No more joining or submitting with this link. Its jokes and ratings stay.">Revoke</button></form>{% endif %}</td>
+              <td class="num hide-m">{{ i.raters }}</td><td class="num">{{ i.active }}</td><td class="num">{{ i.held }}</td><td class="num hide-m">{{ i.classics }}</td><td class="num hide-m">{{ i.dropped }}</td></tr>
+            {% else %}
+            <tr><td colspan="6" class="empty">No invites yet. Make one per friend: the label is how you'll know whose jokes are whose.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        <p class="note">Send the link. It opens the rating gate, which also leads to their submit page (<code>/submit/&lt;code&gt;</code>). Up to {{ config_submit_max }} submissions an hour per link. Only the label and the jokes are stored: no email, no IP address.</p>
+      </div>
+      <div>
+        <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Source</th><th class="num">Active</th><th class="num">Held</th><th class="num" title="Hidden by reports, removed, or over length (lab only)">Other</th></tr></thead>
+          <tbody>
+            {% for s in per_source %}
+            <tr><td>{{ s.label }}<br><span class="src">{{ s.kind }}</span></td><td class="num">{{ s.active|num }}</td><td class="num">{{ s.held|num }}</td><td class="num">{{ s.other|num }}</td></tr>
+            {% else %}
+            <tr><td colspan="4" class="empty">The pool is empty.</td></tr>
+            {% endfor %}
+            <tr class="classics-row"><td>Classics shelf<br><span class="small">friends' favourites; never in the blind test</span></td><td class="num">{{ classics_n|num }}</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <form method="post" action="/lab/submissions/claude-check" class="inline-form check-form">
+          <span class="small">{{ unchecked_n }} friend joke{{ '' if unchecked_n == 1 else 's' }} not checked by Claude</span>
+          <button class="btn small-btn"{% if not unchecked_n %} disabled{% endif %} title="The known-joke check's Claude layer: one haiku call for all of them (recorded cost)">Check with Claude</button>
+        </form>
+        <p class="note">Every source of kind <b>human</b> plays as "human" in the blind test. Friends' originals get the local known-joke check at intake; the Claude layer runs only from this button, so a friend's click never spends money.</p>
+      </div>
+    </div>
+  </section>
+
   <div class="grid2 wide-left">
     <div>
       <section class="card panel">

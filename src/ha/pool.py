@@ -21,6 +21,9 @@ from .normalise import dedup_key, normalise
 SOURCES = {
     "human-pd": ("human", "human, public domain"),
     "human-owner": ("human", "human, written for Ha?"),
+    # A friend's ORIGINAL, sent through /submit/<code> (submit.py). Never the invite's label:
+    # who sent it is the lab's business, and the reveal shows only this.
+    "human-friend": ("human", "human, a friend of Ha?"),
     "claude-haiku": ("claude", "claude haiku"),
     "claude-sonnet": ("claude", "claude sonnet"),
     "claude-opus": ("claude", "claude opus"),

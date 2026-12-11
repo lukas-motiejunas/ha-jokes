@@ -147,18 +147,22 @@ def _fold(text: str) -> str:
 
 class LocalMatcher:
     """The pool + stock + keyword layers. Build once per intake/scan, then `check` each joke
-    and `add` it, so later jokes are matched against earlier ones."""
+    and `add` it, so later jokes are matched against earlier ones.
+
+    The pool layer's entries are keyed by a label: 'joke 42' for a pool joke, 'classic 7' for
+    a friend's classic (submit.py). Both are reported as layer 'pool'; the label says which."""
 
     def __init__(self, stock: list[StockJoke] | None = None):
         self.stock = load_stock() if stock is None else stock
-        self._pool: dict[int, tuple[str, frozenset[str]]] = {}
-        self._index: dict[str, set[int]] = {}
+        self._pool: dict[str, tuple[str, frozenset[str]]] = {}
+        self._index: dict[str, set[str]] = {}
 
-    def add(self, joke_id: int, text: str) -> None:
+    def add(self, joke_id: int | None, text: str, label: str | None = None) -> None:
+        key = label or f"joke {joke_id}"
         toks = tokens(text)
-        self._pool[joke_id] = (text, toks)
+        self._pool[key] = (text, toks)
         for t in toks:
-            self._index.setdefault(t, set()).add(joke_id)
+            self._index.setdefault(t, set()).add(key)
 
     def check(self, text: str) -> list[Match]:
         toks = tokens(text)
@@ -169,7 +173,7 @@ class LocalMatcher:
         scored = sorted(((similarity(toks, self._pool[c][1]), c) for c in cands), reverse=True)
         for s, c in scored[:3]:
             if s >= config.KNOWN_FUZZY_MIN:
-                out.append(Match("pool", f"joke {c}", round(s, 3), self._pool[c][0]))
+                out.append(Match("pool", c, round(s, 3), self._pool[c][0]))
         for sj in self.stock:
             s = similarity(toks, sj.toks)
             if s >= config.KNOWN_FUZZY_MIN:
@@ -181,9 +185,17 @@ class LocalMatcher:
         return out
 
 
+def add_classics(m: LocalMatcher, conn: sqlite3.Connection) -> None:
+    """Friends' classics (submit.py) join the pool layer: a joke filed as someone else's
+    classic is held if it later arrives as an original, from a friend or a generator."""
+    for r in conn.execute("SELECT id, text FROM classics ORDER BY id"):
+        m.add(None, r["text"], label=f"classic {r['id']}")
+
+
 def matcher_for(conn: sqlite3.Connection, below_id: int | None = None) -> LocalMatcher:
-    """A matcher holding every joke already in the pool (optionally only ids < below_id).
-    Removed jokes are left out: their text may be a purge placeholder."""
+    """A matcher holding every joke already in the pool (optionally only ids < below_id),
+    plus the friends' classics. Removed jokes are left out: their text may be a purge
+    placeholder."""
     m = LocalMatcher()
     q = "SELECT id, text FROM jokes WHERE status != 'removed'"
     args: tuple = ()
@@ -192,6 +204,7 @@ def matcher_for(conn: sqlite3.Connection, below_id: int | None = None) -> LocalM
         args = (below_id,)
     for r in conn.execute(q + " ORDER BY id", args):
         m.add(r["id"], r["text"])
+    add_classics(m, conn)
     return m
 
 
@@ -377,6 +390,7 @@ def scan(conn: sqlite3.Connection, client: ClaudeClient | None = None,
     ).fetchall()
     scans: dict[int | None, BatchScan] = {}
     m = LocalMatcher()
+    add_classics(m, conn)
     for r in rows:
         bs = scans.setdefault(r["batch_id"], BatchScan(r["batch_id"], r["engine"]))
         bs.exempt = bs.exempt or r["source"] in EXEMPT_SOURCES

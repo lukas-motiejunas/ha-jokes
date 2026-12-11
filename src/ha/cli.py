@@ -2,7 +2,9 @@
 
   ha init                      create/migrate the database, register critics, load the seed jokes
   ha serve                     run the site on http://127.0.0.1:8772
-  ha invite LABEL              make an invite link for a group of raters
+  ha invite LABEL              make an invite link (label = who it's for); the one link lets
+                               them rate AND submit their own jokes (/submit/<code>)
+  ha revoke CODE               revoke an invite: no more joining, no more submitting
   ha gen ENGINE --count N      run a generator batch (claude:sonnet, claude:haiku,
                                llama:qwen-abliterated, llama:qwen-stock)
   ha critic [--slug S] [--limit N]   run critic versions on unscored jokes (real Claude calls)
@@ -24,7 +26,7 @@ import shutil
 import sqlite3
 import sys
 
-from . import analysis, config, critics, db, generators, known, rating, seed
+from . import analysis, config, critics, db, generators, known, rating, seed, submit
 
 
 def _conn() -> sqlite3.Connection:
@@ -52,7 +54,9 @@ def cmd_init(args) -> int:
 def cmd_serve(args) -> int:
     import uvicorn
     _conn().close()
-    uvicorn.run("ha.web:app", host=config.HOST, port=args.port, log_level="info")
+    # access_log=False: uvicorn's access log prints every client IP and every URL, and a
+    # /submit/<code> URL carries an invite code. The privacy rule (submit.py) is: no IPs.
+    uvicorn.run("ha.web:app", host=config.HOST, port=args.port, log_level="info", access_log=False)
     return 0
 
 
@@ -61,6 +65,17 @@ def cmd_invite(args) -> int:
     code = rating.create_invite(conn, args.label, args.code)
     conn.commit()
     print(f"http://{config.HOST}:{config.PORT}/join/{code}")
+    print(f"(their submit page: http://{config.HOST}:{config.PORT}/submit/{code})")
+    return 0
+
+
+def cmd_revoke(args) -> int:
+    conn = _conn()
+    if not submit.revoke(conn, args.code):
+        print(f"No active invite {args.code!r}.", file=sys.stderr)
+        return 1
+    conn.commit()
+    print(f"Invite {args.code!r} revoked: it can no longer join or submit. Its jokes and ratings stay.")
     return 0
 
 
@@ -227,6 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("label")
     s.add_argument("--code", help="a fixed code instead of a random one")
     s.set_defaults(fn=cmd_invite)
+    s = sub.add_parser("revoke")
+    s.add_argument("code")
+    s.set_defaults(fn=cmd_revoke)
     s = sub.add_parser("gen")
     s.add_argument("engine")
     s.add_argument("--count", type=int, default=20)

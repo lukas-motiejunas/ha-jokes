@@ -359,3 +359,44 @@ th .nt { text-transform: none; font-size: 14px; }
   font: 400 13px var(--ui); color: var(--ink); background: var(--paper);
   border: 2px solid var(--ink); border-radius: 10px; padding: 6px 8px; width: 150px;
 }
+/* Friends submit jokes (/submit/<code>) and the lab's "Friends' jokes" panel. */
+.gate-submit { margin: 18px 0 0; font-weight: 700; }
+.gate-submit a { color: var(--mustard); text-underline-offset: 3px; }
+.submit-stage { min-height: 0; padding: 40px 48px 42px; margin-top: 18px; }
+.flash-card { padding: 14px 18px; margin: 18px 0 0; box-shadow: 4px 4px 0 var(--teal); }
+.flash-card.err { box-shadow: 4px 4px 0 var(--tomato); }
+.submit-form { margin-top: 18px; }
+.field-label { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-weight: 900; font-size: 19px; margin-bottom: 8px; }
+.field-label .small { font-weight: 600; }
+.submit-form textarea {
+  display: block; width: 100%; min-height: 120px; resize: vertical;
+  font: 400 20px/1.4 var(--joke); color: var(--ink); background: var(--cream);
+  border: 2.5px solid var(--ink); border-radius: 14px; padding: 12px 14px;
+}
+.submit-form textarea:focus, .submit-form input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.own-note { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; }
+.claim { border: 0; padding: 0; margin: 14px 0 0; }
+.claim legend { font-weight: 800; padding: 0; margin-bottom: 4px; }
+.claim label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.claim input { margin-top: 5px; accent-color: var(--tomato); }
+.submit-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.entries ul { list-style: none; margin: 0; padding: 0; }
+.entries li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.entries li:last-child { border-bottom: 0; }
+.entry-text { font: 400 18px/1.4 var(--joke); margin: 6px 0 2px; overflow-wrap: anywhere; }
+.entry-state, .entry-why { margin: 2px 0 0; }
+.entry-why { color: var(--ink-2); }
+.friends .grid2 { margin-top: 4px; }
+.friends input[type=text] {
+  font: 400 14px var(--ui); color: var(--ink); background: var(--paper);
+  border: 2px solid var(--ink); border-radius: 10px; padding: 7px 8px; width: 170px;
+}
+.friends td.invite { min-width: 0; }
+.friends td.invite .invite-link { display: block; font: 400 12px/1.4 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; margin: 4px 0 6px; }
+.btn.small-btn { padding: 7px 12px; font-size: 13px; box-shadow: 2px 2px 0 var(--ink); }
+.check-form { margin-top: 10px; }
+.classics-row td { color: var(--ink-2); }
+@media (max-width: 560px) {
+  .submit-stage { padding: 34px 22px 30px; }
+  .submit-form textarea { font-size: 18px; }
+}

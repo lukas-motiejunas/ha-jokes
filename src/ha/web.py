@@ -5,11 +5,15 @@ Security axioms (MVP, invited raters on this machine only):
   * the server binds 127.0.0.1 (cli.py); /lab refuses non-loopback clients too;
   * every POST refuses cross-site requests (Origin / Sec-Fetch-Site), so a web page open
     in the same browser cannot press "Run critics" and spend money;
-  * raters are anonymous: a random id in an HttpOnly cookie, created only via an invite.
+  * raters are anonymous: a random id in an HttpOnly cookie, created only via an invite;
+  * an invite code is a capability: /join/<code> to rate, /submit/<code> to send jokes
+    (submit.py). A revoked code does neither. No IP address is logged (cli.py turns
+    uvicorn's access log off) and the submit rate limit is keyed by the code alone.
 """
 
 from __future__ import annotations
 
+import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.templating import Jinja2Templates
 
-from . import analysis, config, critics, db, generators, jobs, known, rating, reveal
+from . import analysis, config, critics, db, generators, jobs, known, rating, reveal, submit
 from .claude_client import ClaudeClient
 from .engines.claude_engine import ClaudeEngine
 from .engines.llama_engine import LlamaServerEngine
@@ -171,6 +175,62 @@ def join_page(code: str, request: Request, conn=Depends(get_conn)):
                                                                   bad_code=not ok))
 
 
+# --- friends submit jokes (submit.py) -----------------------------------------------------
+
+FLASH = {
+    "active": ("On the stage!", "It's in the pool now. Raters get it blind, with no name on it. You never get your own jokes to rate."),
+    "held_known": ("Held at the door.", "It looks like a joke the world already has; the reason is in your list below. If it really is yours, the host can let it through."),
+    "held_denylist": ("Held for a look.", "It has a word on our hold list. The host will check it before anyone sees it."),
+    "duplicate": ("Great minds.", "We already have that one, word for word, so it wasn't saved again."),
+    "blocked": ("Not saved.", "It trips our one hard line: nothing sexual involving minors, ever. The text was dropped, not stored."),
+    "classic": ("Filed under classics.", "Thanks! It goes on the classics shelf and never plays as a human original."),
+    "classic_duplicate": ("Already on the shelf.", "Someone already filed that classic. Good taste runs in the group."),
+}
+FORM_ERRORS = {
+    "empty": "The stage is empty. Type a joke first.",
+    "too_long": f"That's a short story. Keep it under {config.MAX_JOKE_CHARS} characters.",
+    "claim": "One question first: was it yours, or a classic?",
+}
+
+
+def _submit_page(request: Request, conn, code: str, status: int = 200, **kw) -> Response:
+    ok = submit.valid_invite(conn, code)
+    return templates.TemplateResponse(request, "submit.html", _ctx(
+        request, conn, "submit", code=code if ok else None, bad_code=not ok,
+        entries=submit.my_entries(conn, code) if ok else [], sent=submit.entry_count(conn, code) if ok else 0,
+        max_chars=config.MAX_JOKE_CHARS,
+        flash=kw.pop("flash", None), **kw), status_code=status if ok else 404)
+
+
+@app.get("/submit/{code}", response_class=HTMLResponse)
+def submit_page(code: str, request: Request, conn=Depends(get_conn)):
+    return _submit_page(request, conn, code, flash=FLASH.get(request.query_params.get("r", "")))
+
+
+@app.post("/submit/{code}", dependencies=[Depends(same_site_only)])
+def submit_joke(code: str, request: Request, text: str = Form(""), claim: str = Form(""), conn=Depends(get_conn)):
+    if not submit.valid_invite(conn, code):
+        return _submit_page(request, conn, code)
+    keep = {"text": text[:2000], "claim": claim if claim in submit.CLAIMS else ""}
+    try:
+        submit.check_form(text, claim)
+    except submit.FormError as e:
+        return _submit_page(request, conn, code, 400, error=FORM_ERRORS[str(e)], keep=keep)
+    if not submit.LIMITER.allow(code):
+        mins = max(1, round(submit.LIMITER.retry_after(code) / 60))
+        msg = (f"Slow down, headliner. That's {config.SUBMIT_MAX_PER_WINDOW} jokes this hour from this link; "
+               f"the next slot opens in about {mins} minute{'' if mins == 1 else 's'}. Your joke is still in the box.")
+        return _submit_page(request, conn, code, 429, error=msg, keep=keep)
+    try:
+        res = submit.submit(conn, code, text, claim)
+    except sqlite3.IntegrityError:
+        # The same text arrived in two requests at once and the other one won the unique key.
+        # Start over once: now it is a plain duplicate, recorded as one.
+        conn.rollback()
+        res = submit.submit(conn, code, text, claim)
+    return RedirectResponse(f"/submit/{code}?r={res.outcome}", status_code=303)
+
+
 @app.post("/join/{code}", dependencies=[Depends(same_site_only)])
 def join(code: str, request: Request, conn=Depends(get_conn)):
     rid = rater_of(request, conn) or rating.join(conn, code)
@@ -257,7 +317,35 @@ def lab_page(request: Request, conn=Depends(get_conn)):
         cost=analysis.cost_summary(conn), batches=analysis.batches(conn), gpu=analysis.gpu_status(conn),
         gens=_generators(conn), recent=jobs.RECENT[:3], grade_min=config.GRADE_MIN_N, min_pairs=config.LEADERBOARD_MIN_PAIRS,
         review_n=len(analysis.review_queue(conn)), known_n=len(known.held_list(conn)),
+        invites=submit.invites_overview(conn), per_source=submit.source_counts(conn),
+        classics_n=submit.classics_count(conn), unchecked_n=len(submit.unchecked(conn)),
+        base_url=f"{request.url.scheme}://{request.headers.get('host', '')}",
+        config_submit_max=config.SUBMIT_MAX_PER_WINDOW,
     ))
+
+
+@app.post("/lab/invites", dependencies=[Depends(local_only), Depends(same_site_only)])
+def lab_new_invite(label: str = Form(""), conn=Depends(get_conn)):
+    label = " ".join(label.split())
+    if not label or len(label) > config.INVITE_LABEL_MAX:
+        raise HTTPException(400, f"a label of 1-{config.INVITE_LABEL_MAX} characters: who is it for?")
+    rating.create_invite(conn, label)
+    return RedirectResponse("/lab#friends", status_code=303)
+
+
+@app.post("/lab/invites/{code}/revoke", dependencies=[Depends(local_only), Depends(same_site_only)])
+def lab_revoke_invite(code: str, conn=Depends(get_conn)):
+    submit.revoke(conn, code)
+    return RedirectResponse("/lab#friends", status_code=303)
+
+
+@app.post("/lab/submissions/claude-check", dependencies=[Depends(local_only), Depends(same_site_only)])
+def lab_check_submissions(conn=Depends(get_conn)):
+    n = len(submit.unchecked(conn))
+    if n:
+        jobs.submit("claude", f"known check (Claude) on {n} friend joke{'' if n == 1 else 's'}",
+                    lambda c: submit.claude_check(c, ClaudeClient(c)))
+    return RedirectResponse("/lab#friends", status_code=303)
 
 
 @app.post("/lab/critics/run", dependencies=[Depends(local_only), Depends(same_site_only)])

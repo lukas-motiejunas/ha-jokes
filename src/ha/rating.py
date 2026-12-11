@@ -29,7 +29,10 @@ REPORT_REASONS = {
 # --- invites and raters ---------------------------------------------------------------
 
 def create_invite(conn: sqlite3.Connection, label: str, code: str | None = None) -> str:
-    code = code or secrets.token_urlsafe(6)
+    """One invite = one link that lets its holder rate AND submit jokes (/submit/<code>), so
+    the code is a capability: 12 random bytes (16 characters). Codes made before 2026-12-11
+    were 6 bytes; they keep working."""
+    code = code or secrets.token_urlsafe(12)
     conn.execute("INSERT INTO invites(code, label) VALUES (?, ?)", (code, label))
     return code
 
@@ -80,9 +83,15 @@ def progress(conn: sqlite3.Connection, rater_id: str) -> Progress:
 # --- assignment -----------------------------------------------------------------------
 
 def _seen_ids(conn: sqlite3.Connection, rater_id: str) -> set[int]:
+    """Jokes this rater must not get: rated, reported, or submitted through the same invite
+    (a friend never rates their own jokes; with a shared group invite, nobody in the group
+    rates the group's own submissions)."""
     rows = conn.execute(
-        "SELECT joke_id FROM ratings WHERE rater_id = ? UNION SELECT joke_id FROM reports WHERE rater_id = ?",
-        (rater_id, rater_id),
+        """SELECT joke_id FROM ratings WHERE rater_id = ?
+           UNION SELECT joke_id FROM reports WHERE rater_id = ?
+           UNION SELECT s.joke_id FROM submissions s JOIN raters r ON r.invite_code = s.invite_code
+                 WHERE r.id = ? AND s.joke_id IS NOT NULL""",
+        (rater_id, rater_id, rater_id),
     ).fetchall()
     return {r[0] for r in rows}
 

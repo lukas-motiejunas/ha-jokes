@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Ha? - bring your own joke{% endblock %}
+{% block tagline %}Open mic night. Bring your own joke.{% endblock %}
+{#- A friend's own page (submit.py). It never shows the invite's label (the owner's note),
+    another pool joke, or anything about ratings. Works without JavaScript. -#}
+{% block main %}
+{% if code %}
+<section class="submit">
+  <div class="stage submit-stage">
+    <div class="eyebrow">Open mic</div>
+    <p class="joke">Got a joke? Bring it to the stage. It plays in the blind test with no name on it, up against the robots.</p>
+  </div>
+
+  {% if flash %}<div class="card flash-card" role="status"><b>{{ flash[0] }}</b> {{ flash[1] }}</div>{% endif %}
+  {% if error %}<div class="card flash-card err" role="alert">{{ error }}</div>{% endif %}
+
+  <form class="card panel submit-form" method="post" action="/submit/{{ code }}">
+    <label class="field-label" for="text">Your joke <span class="muted small">one per entry, up to {{ max_chars }} characters</span></label>
+    <textarea id="text" name="text" rows="4" maxlength="{{ max_chars }}" required placeholder="Setup. Pause. Punchline.">{{ keep.text if keep else '' }}</textarea>
+    <p class="own-note"><b>It has to be your own:</b> written by you, not copied from the internet, a book, a cracker or your uncle. Love someone else's joke? Send it as a classic. Classics get their own shelf and never pretend to be yours.</p>
+    <fieldset class="claim">
+      <legend>Was this yours or a classic?</legend>
+      <label><input type="radio" name="claim" value="mine" required{% if keep and keep.claim == 'mine' %} checked{% endif %}> <span><b>Mine.</b> I wrote it.</span></label>
+      <label><input type="radio" name="claim" value="classic"{% if keep and keep.claim == 'classic' %} checked{% endif %}> <span><b>A classic.</b> Someone else wrote it; I just love it.</span></label>
+    </fieldset>
+    <div class="submit-row">
+      <button class="btn primary" type="submit">Send it to the stage</button>
+      <a class="link-btn" href="/join/{{ code }}">Or rate jokes blind &rarr;</a>
+    </div>
+    <p class="note">House rules: nothing sexual involving minors, ever (dropped on sight, never stored). Jokes the world already knows are held at the door, and you'll see why. You never get your own jokes to rate.</p>
+  </form>
+
+  <section class="card panel entries">
+    <div class="head"><h2>Your jokes so far <span class="muted">{{ sent }} sent{% if sent > entries|length %}, newest {{ entries|length }} shown{% endif %}</span></h2></div>
+    <ul>
+    {% for e in entries %}
+      <li>
+        <span class="chip {{ e.tone }}">{{ e.chip }}</span>
+        {% if e.text %}<p class="entry-text">{{ e.text }}</p>{% endif %}
+        <p class="small muted entry-state">{{ e.state }}</p>
+        {% for r in e.reasons %}<p class="small entry-why">{{ r }}</p>{% endfor %}
+      </li>
+    {% else %}
+      <li class="empty">Nothing yet. The mic is warm.</li>
+    {% endfor %}
+    </ul>
+  </section>
+</section>
+{% else %}
+<section class="gate">
+  <div class="stage">
+    <div class="eyebrow">Hmm</div>
+    <p class="joke">That link doesn't work. Either it was revoked, or someone is doing a bit.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block footer %}We keep your joke and the name on this invite. No email, no IP address, no account.{% endblock %}
