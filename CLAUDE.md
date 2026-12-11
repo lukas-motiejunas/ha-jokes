@@ -22,6 +22,10 @@ not built. The concept (`proposals/joke-site/concept.md`) and the approved mocku
   refuses a changed file under an old version.
 - **Migrations are append-only.** Add `NNN_*.sql`; never edit a shipped one (it is
   checksummed).
+- **The known-joke check holds, it never deletes** (`src/ha/known.py`). A release goes
+  through `known.release`, which records the decision; nothing else may set a known hold
+  back to active. The curated list (`seed/known_jokes.json`) takes permissive or
+  public-domain sources only, cited and verbatim (`scripts/verify_known_jokes.py`).
 
 ## Claude calls
 - Only `src/ha/claude_client.py` may start the `claude` CLI (a test greps for it). It runs

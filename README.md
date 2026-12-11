@@ -8,7 +8,8 @@ instruments. The concept and the approved design live outside this repo, in
 - `/`: rate (invite-only). Keys: `1`-`5`, `G` (didn't get it), `S` (skip).
 - `/reveal`: after 20 ratings, "you laugh like a <critic>", and the authors are revealed.
 - `/lab`: local only. Generator batches, critic runs, the leaderboard, the cost tracker, the
-  disagreement table, the monoculture watch, and the review queue (`/lab/review`).
+  disagreement table, the monoculture watch, and the review queue (`/lab/review`, with the
+  known jokes held).
 
 What works and what doesn't: see **STATUS.md**. Rules for anyone changing the code: see
 **CLAUDE.md**.
@@ -38,7 +39,29 @@ uv run ha critic --limit 25                # every critic version scores up to 2
 uv run ha critic --slug grumpy-uncle       # one critic only
 uv run ha stats                            # a text summary
 uv run ha purge-invite CODE                # delete the raters who joined via CODE (e.g. test bots)
+uv run ha known-check                      # the known-joke check over the whole pool, local layer only (free)
+uv run ha known-check --claude             # ... plus one real haiku call per batch (recorded cost)
+uv run ha known-release 80 --note "original"   # release a joke held as known; the decision is recorded
+uv run python scripts/verify_known_jokes.py    # re-check the curated stock list word for word (network)
 ```
+
+## The known-joke check
+
+Generators sometimes hand back jokes the world already has (the local Qwen's B-003 had 9
+stock puns in 20: "impasta", "outstanding in his field"...). Every joke from every source is
+checked at intake, in two layers (`src/ha/known.py`):
+
+- **Local, free:** a fuzzy word match against the whole pool and against 86 classic puns
+  (`seed/known_jokes.json`, from an MIT-licensed list, pinned and verified word for word),
+  plus punchline keyword rules for those classics. A rule needs all its parts, so an
+  original joke that only mentions "pasta" is not flagged.
+- **Claude:** one stripped haiku call per batch: "is this a well-known existing joke?"
+
+A flagged joke is **held, never deleted**: raters don't get it, and `/lab/review` lists it
+under "Known jokes held" with every reason. "It's original: release" puts it back and
+records the decision. The human public-domain controls are checked but never held (they
+are old jokes on purpose). The thresholds are in `src/ha/config.py`; the numbers behind
+them are in STATUS.md.
 
 Every Claude call goes through `src/ha/claude_client.py`: a stripped `claude -p` run from an
 empty temp folder. Each call writes one ledger row with the CLI's `total_cost_usd` and

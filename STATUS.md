@@ -7,11 +7,11 @@ means tested against a fake, never run for real. **NOT BUILT** means not built.
 
 | What | Evidence |
 |---|---|
-| Test suite | `uv run pytest`: **82 passed** (about 4 s) |
+| Test suite | `uv run pytest`: **121 passed** (about 8 s). 37 of them are the known-joke check's (`tests/test_known.py`); 7 hand mutations of its guards (keyword rule ALL -> ANY, the human-control exemption, the review-approve bypass, the Claude confidence threshold, a release sticking, the intake hold, the scan's pool index) each made a test fail |
 | `--json-schema` and `--max-budget-usd` exist in `claude --help` (2.1.345); schema output arrives as `structured_output` | a 1-joke probe call, kept as `tests/fixtures/claude_probe_raw.json` |
 | Claude **generator** batch through the app | `ha gen claude:sonnet --count 20` gave B-002: 20 made, 20 kept, **$0.013998** API-equivalent, 10.0 s, 1,491 cache-write + 803 output tokens |
 | Claude **critic** pass, 4 critic versions x 25 jokes, one call each | Baseline v1 (haiku) **$0.0012969**; Grumpy Uncle v1 (haiku) **$0.0018887**; Open Mic Host v1 (sonnet) **$0.0253160**; Tough Room v1 (opus) **$0.0480080**. 100/100 jokes scored, 0 flagged, 46 s in total |
-| Cost ledger | 5 rows, each with the raw JSON. Ledger total **$0.0905076**. With the hand-run probe (**$0.0003496**, run before the ledger existed), the measured total of all Claude calls in this build's checks is **$0.0908572** |
+| Cost ledger | 8 rows, each with the raw JSON. Ledger total **$0.0966310** (the first 5 rows $0.0905076, plus the 3 known-check calls $0.0061234). With the hand-run probe (**$0.0003496**, run before the ledger existed), the measured total of all Claude calls in this project's checks is **$0.0969806** |
 | Rate 20 jokes through the UI | `scripts/e2e_rate.py` drove headless Edge with the keyboard: G and S did not advance the count, scores 1 to 19 advanced it, and the 20th redirected to `/reveal`. The source balance in the 20 was 10 human / 10 Claude |
 | Reveal with real critic scores | "You laugh like a **Tough Room**" (rho 0.19 with 20 pairs; least alike: Baseline, rho 0.03). The crowd card says "too early" because there is no other rater. (That rater was the script, since purged) |
 | Same-origin POSTs from a real browser, on another port (8773) | a Playwright run: the JS rate swap and the report dialog both worked |
@@ -27,13 +27,13 @@ time depends on whether Windows still has the 6.7 GB file cached (the orchestrat
 cold load took 99 s). The concept *estimated* 55-75 tok/s single-stream on Q6_K; the
 measurement is 59.5-71.6.
 
-**A finding about B-003, for the owner.** By my reading (not a measured filter), 9 of its 20
-jokes are well-known stock puns ("impasta", "outstanding in his field", "labracadabrador",
-"you planet", the gummy bear, ...), although the prompt says "do not reuse a joke you have
-seen before", and 5 more share one template ("I did X, but still Y"). They are in the pool as
-real `qwen-abliterated` output and active, because that is what the model wrote. Whether to
-hold them, add a known-joke check at intake, or write `generator/v2` is the owner's call.
-No rater has seen them yet.
+**B-003's stock puns: now held by the known-joke check (measured, see the next section).**
+The earlier reading ("about 9 of 20") was right: the check holds **9 of B-003's 20 jokes**
+(impasta, outstanding in his field, sofishticated, no guts, gummy bear, you planet, too
+many problems, investigator, labracadabrador). They are held, not deleted: kept out of
+rating, listed in `/lab/review#known` with the reasons, and releasable. 5 more B-003 jokes
+share one template ("I did X, but still Y"); that is a monotony problem, not a known-joke
+problem, and the check does not touch it. No rater has seen any of them.
 
 Per 100 jokes (from the real critic pass): haiku about $0.005-0.008, sonnet about $0.10, opus about $0.19.
 The concept *estimated* $0.002-0.006 per 25-joke haiku call; the measurement is $0.0013-0.0019.
@@ -43,6 +43,41 @@ This is one call per critic, so treat it as a single sample, not a distribution.
 higher than the 1865-era human jokes (Baseline 3.67 vs 2.92). Sonnet and opus did the
 opposite (about 2.9 vs 3.4). That is about 12 jokes per cell, with no human ground truth (0
 jokes have 8 ratings), so it means nothing until raters arrive.
+
+## Known-joke check (built 2026-12-11; the owner chose it after B-003)
+
+Two layers at intake, for every source (`src/ha/known.py`, migration `002_known.sql`):
+- **Local, free, always on:** a fuzzy match of content words (Jaccard; why that and not
+  MinHash is in the module docstring) against the whole pool and against a curated list of
+  86 classic puns (`seed/known_jokes.json`), plus punchline-keyword rules for those classics.
+  A rule needs ALL of its parts ("investigator" AND "alligator"), which is the false-positive guard.
+- **Claude:** one stripped `claude -p` haiku call per batch with `--json-schema`; per joke
+  `{known, confidence, what}`. It holds a joke at confidence >= 0.7.
+A flagged joke is **held** (`hold_reason = 'known'`), never deleted. "It's original: release"
+in `/lab/review#known` (or `ha known-release ID --note ...`) puts it back and records the
+decision in `known_decisions`, and later scans leave it alone.
+
+| What | Evidence |
+|---|---|
+| The curated list is verbatim from a permissive source | 86 entries from `official_joke_api` (MIT, pinned to commit `98bf95d`; the licence text is in `seed/known_jokes_LICENCE.txt`). `scripts/verify_known_jokes.py` downloaded the pinned file and compared each setup and punchline: **0 mismatches of 86** |
+| False-positive margin of the fuzzy layer, on the real pool (94 jokes, 4,371 pairs) | Highest similarity between two different pool jokes: **0.333** (two B-003 cat jokes). Highest between a generated joke that is not a stock pun and a stock entry: **0.143** (any pool joke: **0.222**, a human PD one). The threshold is **0.6**. The B-003 stock puns score **1.0** against the list (5 are word for word the MIT entries) or are caught by the keyword rules (investigator 0.5, labracadabrador 0.4, guts 0.25). Measured with the final tokenizer (stopwords, -s/-ed/-ing strip) |
+| **Local layer over the real pool** (`uv run ha known-check`) | B-001 (54 human PD): **0** flagged. B-002 (20 Claude sonnet): **0**. B-003 (20 Qwen): **8** (keyword 8; stock fuzzy 5 of those 8; pool 0). **8 held**. Jokes before = after = 94 |
+| **Claude layer, one real run over the pool** (`uv run ha known-check --claude`, 3 haiku calls, one per batch, 40 s in total) | **$0.0061234** API-equivalent (B-001: 54 jokes, $0.0037385, 4,914 cache-write + 5,511 output tokens; B-002: $0.0011790; B-003: $0.0012059). B-003: Claude flagged **9**, local 8, **both 8**, local only **0**, Claude only **1** (sofishticated, 0.98: it is not in the MIT list). B-002: Claude **0** of 20 at the threshold (2 "known" verdicts below it, 0.45 and 0.3: the birthday-candles joke and the cat-on-the-scale joke). One more held: B-003 now **11 kept, 9 known**. Nothing deleted (94 = 94) |
+| Agreement, the 40 generated jokes (B-002 + B-003) | The two layers agree on **39 of 40** (8 both known, 31 both new); the 1 disagreement is sofishticated (Claude only) |
+| B-003's Claude confidences | the 9 held: 0.95-0.98. Next highest: 0.3 (the "O-R-A-N-G-E" anti-joke, recorded and not held). Every "new" verdict was at most 0.2. On this one batch the 0.7 threshold sits in a wide gap |
+| Batch counts still add up | `made = kept + duplicates + over_length + held + known + dropped_hard` for B-001, B-002 and B-003 after the scan (and in the tests) |
+| The lab, real database | `docs/shots/real/lab-{1280,390}.png` (the Known column: B-003 20 / 11 / 9) and `docs/shots/real/review-known-{1280,390}.png` (the 9 held jokes, each with every layer's reason). No sideways page scroll at either width (`scrollWidth` = width) |
+
+**Read these numbers with their caveats:**
+- **The local layer's 8 of 9 on B-003 is not an independent measure.** I picked the 86 entries
+  from the 380 in the MIT list after reading B-003, and made sure B-003's puns were among them.
+  Every entry is a real, cited classic, but the list's recall on future batches is unknown.
+  The Claude layer is the independent check here, and it agreed on all 8.
+- **The human controls: Claude called 51 of 54 "known"** (47 at >= 0.7). They are old,
+  published jokes, so that may be right, but several of its `what` names just paraphrase the
+  joke, so it may also be reacting to the old-book style. Not checked. They are exempt anyway
+  (see ASSUMED 23): recorded in `known_matches`, never held.
+- One run, one model, 94 jokes: a sample, not a distribution.
 
 ## Fakes only (built, tested, never run for real)
 
@@ -60,6 +95,12 @@ jokes have 8 ratings), so it means nothing until raters arrive.
   which uses the same function. (Run batch is now proven for the local generator, above.)
 - **The critic `flag_minor` purge**, the auto-hide after 2 reports, the review queue
   approve/remove: unit and web tests only.
+- **The known-joke check inside a real batch.** The Claude layer ran for real only through
+  `ha known-check --claude` (the scan). In `run_batch` (the lab's Run batch and `ha gen`) it is
+  the same `known.claude_check` function, but only fakes have driven that path. The next
+  real batch is the first real run.
+- **The "It's original: release" button**: TestClient tests only (release, the recorded note,
+  the cross-site refusal). Nothing has been released on the real database.
 
 ## Not built (in the concept, deliberately left for later or not done)
 
@@ -95,6 +136,11 @@ jokes have 8 ratings), so it means nothing until raters arrive.
    request. It works; a `minItems`/`maxItems` of k would make it exact, untested.
 7. The ledger rows from the first real run show the details as `critic tough-room v1 . 25 jokes`.
    The code now writes `critic Tough Room v1 · 25 jokes`. The old rows were left as they are (data).
+8. **In a local batch, the GPU lock is held during the known-check's Claude call** (a 20-joke
+   check call took 7.8 and 8.9 s in the real scan; inside a batch this is not measured). llama-server has already stopped by then, so the VRAM is
+   free, but the lab says "GPU busy" a few seconds longer and the next local batch waits.
+   Not fixed: releasing the lock before the check means reordering `run_batch`, which the
+   real Stop path depends on.
 
 ## Decisions marked ASSUMED (nobody could be asked during the build)
 
@@ -119,4 +165,12 @@ jokes have 8 ratings), so it means nothing until raters arrive.
 19. **`-c 8192` shared by 4 slots** (the KV cache is unified), not the orchestrator's `-c 4096`: 4 parallel requests of up to 10 jokes (max_tokens 1,200 each, prompts ~265 tokens) could overflow 4,096. Measured cost: about 500 MiB more VRAM.
 20. **The start-up timeout is 300 s** (was 180), from the one measured cold load of 99 s.
 21. **Peak VRAM is total `memory.used`** of the GPU (the desktop included), with the reading from just before the start beside it. nvidia-smi on Windows (WDDM) does not report per-process memory, so "the server's share" is the difference.
-22. **The B-003 stock-pun jokes were left in the pool**, unedited and active: removing real output would hide the finding. See "A finding about B-003".
+22. ~~**The B-003 stock-pun jokes were left in the pool**, unedited and active.~~ Superseded: the known-joke check now holds 9 of them (held, not deleted; the text is unchanged).
+23. **The human public-domain controls (`human-pd`) are checked but never held** by the known-joke check. They are old, cited jokes by design, and holding them would empty the human control group. `human-owner` jokes are held like any generator's.
+24. **The known-check numbers** (`config.py`, not from the concept): fuzzy Jaccard **0.6**, at least **3** content words, Claude confidence **0.7**, haiku, at most **100 jokes per call** (so one call per batch up to 100; the lab allows batches of 1,000). Picked from the measured margins above, on one pool.
+25. **The Claude layer sees every joke of the batch**, including the ones the local layer already held, so the agreement between the layers can be measured. It costs a few more tokens.
+26. **A failed Claude check does not fail the batch.** The local layer has run, the failed call is in the ledger, and the batch's `error` says "known check (Claude) failed"; `ha known-check --claude` re-runs it. A batch run without a client (tests only) says "Claude layer not run".
+27. **A release does not change the batch counts.** `known` and `kept` are the check's record of what it held; the released joke is active again, and the release is in `known_decisions`.
+28. **The review queue's Approve cannot release a known hold.** Only the release route can, and it records the decision.
+29. **Test placeholder lines got unique tag words** (`FakeEngine`, the fake llama server, the web tests). Lines that differed only by a number ("placeholder 0", "placeholder 1") are near-duplicates to the pool layer, which held them. The check was right; the fixtures changed.
+30. **Keyword rules match the stored (normalised) text, lower-cased.** The pool layer compares against every joke that is not `removed` (a removed joke's text may be a purge placeholder).
