@@ -350,4 +350,6 @@ th .nt { text-transform: none; font-size: 14px; }
 .stage form { margin: 0; }
 .review td form { display: inline; }
 .review td .btn { padding: 7px 12px; font-size: 13px; box-shadow: 2px 2px 0 var(--ink); }
+.joke.long { font-size: clamp(19px, 2.2vw, 27px); max-width: 46ch; }
+.inline-form select { max-width: 190px; }
 .done-stage .joke { font-size: clamp(20px, 2.6vw, 30px); }

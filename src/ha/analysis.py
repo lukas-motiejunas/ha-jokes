@@ -142,7 +142,7 @@ def leaderboard(conn: sqlite3.Connection, stats: dict[int, JokeStat] | None = No
         pairs = [(s, cs[s.id]) for s in graded if s.id in cs]
         usd, scored_total = _usd_per_100(conn, cv["id"])
         rho = ci = mae = recall = sp = None
-        if pairs:
+        if len(pairs) >= config.LEADERBOARD_MIN_PAIRS:
             human = [s.shrunk for s, _ in pairs]
             crit = [float(c) for _, c in pairs]
             rho = metrics.spearman(human, crit)
@@ -187,7 +187,8 @@ def monoculture(conn: sqlite3.Connection, cv_id: int, stats: dict[int, JokeStat]
     top_share = Counter(s.topic for s in ranked)
     total_top, total_pool = len(ranked), len(tagged)
     rows = []
-    for topic, c in top_share.most_common(4):
+    named = [(t, c) for t, c in top_share.most_common() if t != "other"][:4]
+    for topic, c in named:
         share = c / total_top
         base = pool_share[topic] / total_pool
         rows.append({"topic": topic, "share": share, "pool": base, "hot": share > 2 * base})

@@ -53,7 +53,7 @@
         {% for r in lb %}
         <tr><td class="rank">{% if r.rho is not none %}{{ loop.index }}{% else %}&ndash;{% endif %}</td><td class="nw"><b>{{ r.name }}</b> v{{ r.version }}<br><span class="src">{{ r.model }}</span></td>
           <td class="bar"{% if r.rho is not none and r.ci %} title="rho {{ '%.2f' % r.rho }}, 95% CI {{ '%.2f' % r.ci[0] }}-{{ '%.2f' % r.ci[1] }}"{% endif %}><div class="rhocell"><div class="rho"><div class="rtrack"></div>{% if r.ci %}<div class="ci" style="left:{{ w(r.ci[0]) }};width:{{ ([r.ci[1], 0]|max - [r.ci[0], 0]|max) * 100 }}%"></div>{% endif %}{% if r.rho is not none %}<div class="fill" style="width:{{ w(r.rho) }}"></div>{% endif %}{% if ceiling is not none %}<div class="ceil" style="left:{{ w(ceiling) }}"></div>{% endif %}</div>
-            <span class="rv">{% if r.rho is not none %}<b>{{ '%.2f' % r.rho }}</b><span class="small muted">{% if r.pct_ceiling is not none %}{{ (r.pct_ceiling * 100)|round(0)|int }}%{% if loop.first %} of ceiling{% endif %}{% else %}n={{ r.n }}{% endif %}</span>{% else %}<b>&ndash;</b><span class="small muted">{{ r.scored_total }} scored</span>{% endif %}</span></div></td>
+            <span class="rv">{% if r.rho is not none %}<b>{{ '%.2f' % r.rho }}</b><span class="small muted">{% if r.pct_ceiling is not none %}{{ (r.pct_ceiling * 100)|round(0)|int }}%{% if loop.first %} of ceiling{% endif %}{% else %}n={{ r.n }}{% endif %}</span>{% else %}<b>&ndash;</b><span class="small muted">{% if r.n %}{{ r.n }} graded, need {{ min_pairs }}{% else %}{{ r.scored_total }} scored{% endif %}</span>{% endif %}</span></div></td>
           <td class="num hide-m">{% if r.mae is not none %}{{ '%.2f' % r.mae }}{% else %}&ndash;{% endif %}</td>
           <td class="num">{% if r.recall %}{{ r.recall[0] }} / {{ r.recall[1] }}{% else %}&ndash;{% endif %}</td>
           <td class="num hide-m{% if r.self_pref is not none %}{{ ' pos' if r.self_pref > 0 else ' neg' }}{% endif %}">{{ r.self_pref|signed }}</td>
@@ -168,4 +168,4 @@
     </div>
   </div>
 {% endblock %}
-{% block footer %}{% if demo %}DEMO DATABASE: the ratings here are synthetic, made by a script for layout checks; jokes and critic scores are real.{% else %}Every number here is computed from this database. Dollar figures are API-equivalent at list price, from the Claude CLI's own JSON.{% endif %}{% endblock %}
+{% block footer %}{% if demo %}DEMO DATABASE: the ratings here are synthetic, made by a script for layout checks; {% if demo_critics %}most critic scores are synthetic too. Only the jokes are real.{% else %}jokes and critic scores are real.{% endif %}{% else %}Every number here is computed from this database. Dollar figures are API-equivalent at list price, from the Claude CLI's own JSON.{% endif %}{% endblock %}

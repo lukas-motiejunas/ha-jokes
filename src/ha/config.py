@@ -25,6 +25,10 @@ ROUND_SIZE = 20  # ratings per round; the reveal unlocks after each full round
 
 # --- concept section 3.2: aggregation -------------------------------------------------
 SHRINK_K = 3  # shrunken mean = (sum + k*mu) / (n + k)
+# ASSUMED (not in the concept): a critic gets a leaderboard rho only from >= 10 graded
+# held-out jokes. Below that a rank correlation is noise (at n = 4 a single swap moves rho
+# by 0.4+) and the bootstrap CI is not computable. Shown as "n graded, need 10".
+LEADERBOARD_MIN_PAIRS = 10
 
 # --- concept section 3.5: the 70/30 split --------------------------------------------
 HOLDOUT_PERCENT = 30  # leaderboard numbers come from this share ONLY

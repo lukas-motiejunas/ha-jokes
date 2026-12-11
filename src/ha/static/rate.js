@@ -41,7 +41,9 @@
       if (!d.next) { location.reload(); return; }
       tokenEl.value = d.next.token;
       if (reportToken) reportToken.value = d.next.token;
-      document.getElementById('joke').textContent = d.next.text;
+      const jokeEl = document.getElementById('joke');
+      jokeEl.textContent = d.next.text;
+      jokeEl.classList.toggle('long', d.next.text.length > 160);  // same rule as rate.html
       stage.classList.remove('flash'); void stage.offsetWidth; stage.classList.add('flash');
       drawProgress(d.progress);
       toast(d.toast);

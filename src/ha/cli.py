@@ -8,17 +8,20 @@
   ha critic [--slug S] [--limit N]   run critic versions on unscored jokes (real Claude calls)
   ha demo OUT.sqlite3          copy the database and add SYNTHETIC raters, for layout checks only
   ha stats                     a short text summary
+  ha purge-invite CODE         delete every rater (and their ratings) who joined via CODE,
+                               e.g. the scripted end-to-end rater, which is NOT a human
 """
 
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import random
 import shutil
 import sqlite3
 import sys
 
-from . import analysis, config, critics, db, generators, pool, rating, seed
+from . import analysis, config, critics, db, generators, rating, seed
 
 
 def _conn() -> sqlite3.Connection:
@@ -52,7 +55,7 @@ def cmd_serve(args) -> int:
 
 def cmd_invite(args) -> int:
     conn = _conn()
-    code = rating.create_invite(conn, args.label)
+    code = rating.create_invite(conn, args.label, args.code)
     conn.commit()
     print(f"http://{config.HOST}:{config.PORT}/join/{code}")
     return 0
@@ -107,7 +110,7 @@ def cmd_demo(args) -> int:
     with db.session() as c:
         c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     shutil.copyfile(src, args.out)
-    conn = db.connect(args.out)
+    conn = db.connect(Path(args.out))
     db.set_meta(conn, "demo", "1")
     rng = random.Random(42)
     code = rating.create_invite(conn, "demo-synthetic", "demo-synthetic")
@@ -122,8 +125,20 @@ def cmd_demo(args) -> int:
         for j in rng.sample(jokes, k=min(len(jokes), args.per_rater)):
             s = max(1, min(5, round(latent[j] + bias + rng.gauss(0, 0.9))))
             conn.execute("INSERT INTO ratings(rater_id, joke_id, outcome, score) VALUES (?, ?, 'score', ?)", (rid, j, s))
+    if args.synthetic_critics:
+        # Layout checks only: fill the critic scores the real pass did not make, with noisy
+        # copies of the latent score. Flagged so the pages say "critic scores synthetic".
+        db.set_meta(conn, "demo_critics", "1")
+        topics = ["dad", "work", "animals", "money", "death", "food", "marriage"]
+        for cv_id, in conn.execute("SELECT id FROM critic_versions").fetchall():
+            noise = rng.uniform(0.6, 1.6)
+            for j in jokes:
+                s = max(1, min(5, round(latent[j] + rng.gauss(0, noise))))
+                conn.execute("INSERT OR IGNORE INTO critic_scores(critic_version_id, joke_id, score, topic) VALUES (?, ?, ?, ?)",
+                             (cv_id, j, s, rng.choice(topics)))
     conn.commit()
-    print(f"Demo database written: {args.out} ({args.raters} synthetic raters x {args.per_rater} ratings)")
+    print(f"Demo database written: {args.out} ({args.raters} synthetic raters x {args.per_rater} ratings"
+          f"{', synthetic critic scores' if args.synthetic_critics else ''})")
     return 0
 
 
@@ -141,6 +156,18 @@ def cmd_stats(args) -> int:
     return 0
 
 
+def cmd_purge_invite(args) -> int:
+    conn = _conn()
+    raters = [r[0] for r in conn.execute("SELECT id FROM raters WHERE invite_code = ?", (args.code,))]
+    for t in ("ratings", "reports", "impressions"):
+        conn.executemany(f"DELETE FROM {t} WHERE rater_id = ?", [(r,) for r in raters])
+    conn.executemany("DELETE FROM raters WHERE id = ?", [(r,) for r in raters])
+    conn.execute("UPDATE invites SET revoked = 1 WHERE code = ?", (args.code,))
+    conn.commit()
+    print(f"Purged {len(raters)} rater(s) from invite {args.code!r}; the invite is revoked.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="ha", description="Ha? - the blind joke test")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -150,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("invite")
     s.add_argument("label")
+    s.add_argument("--code", help="a fixed code instead of a random one")
     s.set_defaults(fn=cmd_invite)
     s = sub.add_parser("gen")
     s.add_argument("engine")
@@ -163,8 +191,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("out")
     s.add_argument("--raters", type=int, default=12)
     s.add_argument("--per-rater", type=int, default=40)
+    s.add_argument("--synthetic-critics", action="store_true", help="also fake the missing critic scores")
     s.set_defaults(fn=cmd_demo)
     sub.add_parser("stats").set_defaults(fn=cmd_stats)
+    s = sub.add_parser("purge-invite")
+    s.add_argument("code")
+    s.set_defaults(fn=cmd_purge_invite)
     args = p.parse_args(argv)
     return args.fn(args)
 

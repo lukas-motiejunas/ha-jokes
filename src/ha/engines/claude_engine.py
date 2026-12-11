@@ -37,7 +37,7 @@ class ClaudeEngine(Engine):
             k = min(PER_CALL, n - len(out))
             res = self.client.call(
                 prompt=prompt.render(k), system_prompt=prompt.system, model=self.model,
-                purpose="generate", detail=f"generate . {k} jokes", json_schema=JOKES_SCHEMA,
+                purpose="generate", detail=f"generate \u00b7 {k} jokes", json_schema=JOKES_SCHEMA,
                 max_budget_usd=self.max_budget_usd, batch_id=hooks.batch_id, n_items=k,
             )
             got = [j for j in res.data.get("jokes", []) if isinstance(j, str) and j.strip()]

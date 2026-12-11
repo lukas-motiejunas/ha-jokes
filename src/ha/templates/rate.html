@@ -21,7 +21,7 @@
     <form id="rate-form" method="post" action="/rate"><input type="hidden" name="token" id="token" value="{{ token }}"></form>
     <div class="stage" id="stage">
       <div class="eyebrow">Tonight's material</div>
-      <p class="joke" id="joke">{{ joke }}</p>
+      <p class="joke{% if joke|length > 160 %} long{% endif %}" id="joke">{{ joke }}</p>
     </div>
 
     <div class="scale" role="group" aria-label="How funny was it?">

@@ -39,7 +39,7 @@ def normalise(text: str) -> str:
     t = re.sub(r"(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])", r"\1", t)
     t = t.replace("`", "")
     t = re.sub(r"(?m)^\s*(#{1,6}\s+|[-*\u2022]\s+|\d{1,3}[.)]\s+)", "", t)
-    t = re.sub(r"^(joke|q|a)\s*[:.]\s*", "", t.strip(), flags=re.I)
+    t = re.sub(r"^(joke|q|a)\s*:\s*", "", t.strip(), flags=re.I)  # "Joke:", "Q:" labels
     t = _SPACES.sub(" ", t).strip()
     # Old-book tells (the public-domain human controls): "--" dashes, an ALL-CAPS opening
     # word ("A RICH man", "AN editor"), and the dictionary form "BORE, n. A person...".

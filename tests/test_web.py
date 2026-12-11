@@ -73,6 +73,10 @@ def test_cross_site_post_refused(client):
     assert r.status_code == 403
     r = client.post("/lab/critics/run", headers={"Sec-Fetch-Site": "cross-site"})
     assert r.status_code == 403
+    # Same origin passes, whatever the port.
+    r = client.post("/rate", data={"token": tok, "action": "5"}, headers={"Origin": "http://testserver"},
+                    follow_redirects=False)
+    assert r.status_code == 303
 
 
 def test_lab_renders_empty_and_review(client):
@@ -98,3 +102,54 @@ def test_review_approve(client, conn):
 def test_foreign_host_header_refused(client):
     # DNS rebinding: a page on evil.example resolving to 127.0.0.1 still sends its own Host.
     assert client.get("/lab", headers={"Host": "evil.example"}).status_code == 400
+
+
+def test_purge_invite_removes_scripted_rater(conn):
+    from ha import cli
+    from .conftest import add_rater, add_score
+    ids = add_jokes(conn, ["A."])
+    r = add_rater(conn, "bot")
+    add_score(conn, r, ids[0], 5)
+    conn.commit()
+    cli.main(["purge-invite", "bot"])
+    assert conn.execute("SELECT COUNT(*) FROM ratings").fetchone()[0] == 0
+    assert conn.execute("SELECT revoked FROM invites WHERE code = 'bot'").fetchone()[0] == 1
+
+
+def test_lab_buttons_run_jobs(client, conn, monkeypatch):
+    """Run critics / Run batch go through the job queue; here the queue runs inline and the
+    Claude client is a fake, so the whole web -> job -> ledger path is exercised."""
+    import re as _re
+    from ha import jobs, web
+    from ha.claude_client import ClaudeClient
+    from ha.engines.claude_engine import ClaudeEngine
+    from .conftest import fake_runner
+
+    def respond(argv, prompt):
+        if "Score these jokes" in prompt:
+            n = len(_re.findall(r"^\[\d+\]", prompt, flags=_re.M))
+            return {"scores": [{"i": i, "score": 3, "topic": "work", "reason": "ok", "flag_minor": False}
+                               for i in range(1, n + 1)]}
+        return {"jokes": [f"Lab button placeholder {i}." for i in range(int(prompt.split()[1]))]}
+
+    runner = fake_runner(respond)
+    monkeypatch.setattr(web, "ClaudeClient", lambda c: ClaudeClient(c, runner=runner))
+    monkeypatch.setattr(web, "ClaudeEngine", lambda c, model: ClaudeEngine(c, model=model, client=ClaudeClient(c, runner=runner)))
+
+    def inline(queue, label, fn):
+        from ha import db
+        c = db.connect()
+        try:
+            fn(c)
+            c.commit()
+        finally:
+            c.close()
+    monkeypatch.setattr(jobs, "submit", inline)
+
+    assert client.post("/lab/batches/run", data={"generator": "claude:haiku", "count": "5"},
+                       follow_redirects=False).status_code == 303
+    assert client.post("/lab/critics/run", data={"limit": "25"}, follow_redirects=False).status_code == 303
+    assert conn.execute("SELECT COUNT(*) FROM batches WHERE engine = 'claude:haiku' AND status = 'done'").fetchone()[0] == 1
+    assert conn.execute("SELECT COUNT(DISTINCT critic_version_id) FROM critic_scores").fetchone()[0] == 4
+    assert conn.execute("SELECT COUNT(*) FROM llm_calls").fetchone()[0] >= 5
+    assert client.post("/lab/batches/run", data={"generator": "rm -rf", "count": "5"}).status_code == 400

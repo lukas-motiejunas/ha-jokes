@@ -16,7 +16,7 @@
       <a{% if page == 'reveal' %} class="on"{% endif %} href="/reveal">Reveal</a>
       <a{% if page == 'lab' %} class="on"{% endif %} href="/lab">Lab</a>
     </nav>
-    <span class="mock-tag">{% if demo %}Demo &middot; synthetic ratings{% else %}Invite-only preview{% endif %}</span>
+    <span class="mock-tag">{% if demo %}Demo &middot; synthetic {% if demo_critics %}data{% else %}ratings{% endif %}{% else %}Invite-only preview{% endif %}</span>
   </div>
 </header>
 

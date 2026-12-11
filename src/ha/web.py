@@ -104,7 +104,8 @@ templates.env.filters.update(num=_num, tok=_tok, usd=_usd, signed=_signed, pct=_
 
 def _ctx(request: Request, conn, page: str, **kw) -> dict:
     demo = db.get_meta(conn, "demo") == "1"
-    return {"request": request, "page": page, "demo": demo, **kw}
+    demo_critics = db.get_meta(conn, "demo_critics") == "1"
+    return {"request": request, "page": page, "demo": demo, "demo_critics": demo_critics, **kw}
 
 
 # --- guards -----------------------------------------------------------------------------
@@ -115,7 +116,9 @@ def same_site_only(request: Request) -> None:
     if request.headers.get("sec-fetch-site") == "cross-site":
         raise HTTPException(403, "cross-site request refused")
     origin = request.headers.get("origin")
-    if origin and origin not in {f"http://{config.HOST}:{config.PORT}", f"http://localhost:{config.PORT}", "http://testserver"}:
+    # Same-origin: the Origin must equal this request's own scheme://host:port. The Host
+    # header itself is vetted by TrustedHostMiddleware, so this works on any port.
+    if origin and origin != f"{request.url.scheme}://{request.headers.get('host', '')}":
         raise HTTPException(403, "cross-origin request refused")
 
 
@@ -252,7 +255,7 @@ def lab_page(request: Request, conn=Depends(get_conn)):
         disagree=analysis.disagreements(conn, focus.cv_id, stats) if focus else [],
         mono=analysis.monoculture(conn, focus.cv_id, stats) if focus else {"rows": [], "top_n": 0},
         cost=analysis.cost_summary(conn), batches=analysis.batches(conn), gpu=analysis.gpu_status(conn),
-        gens=_generators(conn), recent=jobs.RECENT[:3], grade_min=config.GRADE_MIN_N,
+        gens=_generators(conn), recent=jobs.RECENT[:3], grade_min=config.GRADE_MIN_N, min_pairs=config.LEADERBOARD_MIN_PAIRS,
         review_n=len(analysis.review_queue(conn)),
     ))
 

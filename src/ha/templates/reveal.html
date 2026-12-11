@@ -108,4 +108,4 @@
   </div>
 {% endif %}
 {% endblock %}
-{% block footer %}Sources are revealed only for jokes you have already rated. {% if demo %}DEMO DATABASE: these ratings are synthetic, made by a script for layout checks.{% else %}Every number here is computed from real ratings.{% endif %}{% endblock %}
+{% block footer %}Sources are revealed only for jokes you have already rated. {% if demo %}DEMO DATABASE: these ratings{% if demo_critics %} and most critic scores{% endif %} are synthetic, made by a script for layout checks.{% else %}Every number here is computed from the ratings in this database.{% endif %}{% endblock %}

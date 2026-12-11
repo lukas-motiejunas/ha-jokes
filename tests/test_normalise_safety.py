@@ -98,3 +98,9 @@ def test_split_is_about_30_percent_and_stable():
 def test_normalise_module_has_no_source_input():
     # The normaliser must not know the author; its only input is the text.
     assert list(inspect.signature(nmod.normalise).parameters) == ["text"]
+
+
+def test_label_strip_keeps_sentences_starting_with_a():
+    assert normalise("A. Lincoln walks into a bar.") == "A. Lincoln walks into a bar."
+    assert normalise("A.") == "A."
+    assert normalise("Q: Why? A: Because.") == "Why? A: Because."

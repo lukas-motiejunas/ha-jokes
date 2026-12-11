@@ -180,7 +180,7 @@ def run_critic(conn: sqlite3.Connection, client: ClaudeClient, cv_id: int, limit
             prompt = "Score these jokes.\n\n" + "\n".join(f"[{k}] {j['text']}" for k, j in enumerate(chunk, 1))
             res = client.call(
                 prompt=prompt, system_prompt=sp, model=cv["model"], purpose="critic",
-                detail=f"critic {cv['slug']} v{cv['version']} . {len(chunk)} jokes",
+                detail=f"critic {cv['name']} v{cv['version']} \u00b7 {len(chunk)} jokes",
                 json_schema=scores_schema(), max_budget_usd=max_budget_usd,
                 critic_version_id=cv_id, n_items=len(chunk),
             )

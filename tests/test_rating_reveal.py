@@ -152,3 +152,17 @@ def test_verified_funny_rule(conn):
     conn.commit()
     stats = analysis.joke_stats(conn)
     assert stats[ids[0]].verified_funny and not stats[ids[1]].verified_funny
+
+
+def test_leaderboard_withholds_rho_below_min_pairs(conn):
+    ids = add_jokes(conn, [f"Few graded joke {i}." for i in range(12)])
+    raters = [add_rater(conn) for _ in range(config.GRADE_MIN_N)]
+    cv = _critic(conn, "baseline")
+    for k, j in enumerate(ids):
+        for r in raters:
+            add_score(conn, r, j, 1 + k % 5)
+        conn.execute("INSERT INTO critic_scores(critic_version_id, joke_id, score) VALUES (?, ?, ?)", (cv, j, 1 + k % 5))
+    conn.commit()
+    rows, _, n_holdout = analysis.leaderboard(conn)
+    row = next(r for r in rows if r.cv_id == cv)
+    assert n_holdout < config.LEADERBOARD_MIN_PAIRS and row.rho is None and row.n == n_holdout

@@ -32,7 +32,7 @@ def _strip(html: str, text: str, token: str) -> str:
 def _page(c):
     html = c.get("/").text
     tok = re.search(r'id="token" value="([^"]+)"', html).group(1)
-    text = re.search(r'<p class="joke" id="joke">(.*?)</p>', html, re.S).group(1)
+    text = re.search(r'<p class="joke[^"]*" id="joke">(.*?)</p>', html, re.S).group(1)
     return html, text, tok
 
 
